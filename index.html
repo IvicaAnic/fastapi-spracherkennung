@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Spracherkennung Test</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+    button { padding: 12px 20px; font-size: 16px; cursor: pointer; margin-right: 10px; }
+    #output { margin-top: 20px; padding: 15px; background: #f4f4f4; border-radius: 6px; min-height: 50px; }
+  </style>
+</head>
+<body>
+  <h2>FastAPI Spracherkennung</h2>
+  <button id="startBtn">Aufnahme starten</button>
+  <button id="stopBtn" disabled>Stopp & Senden</button>
+  <p id="status">Status: Bereit</p>
+  <div id="output">Erkannter Text erscheint hier...</div>
+
+  <script>
+    let audioContext, processor, input, globalStream;
+    let audioData = [];
+    const sampleRate = 16000;
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+
+    startBtn.onclick = async () => {
+      audioData = [];
+      globalStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioContext = new AudioContext({ sampleRate: sampleRate });
+      input = audioContext.createMediaStreamSource(globalStream);
+      processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+      processor.onaudioprocess = (e) => {
+        audioData.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+
+      input.connect(processor);
+      processor.connect(audioContext.destination);
+
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      statusEl.textContent = "Status: Aufnahme läuft... Bitte sprechen!";
+    };
+
+    stopBtn.onclick = async () => {
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      statusEl.textContent = "Status: Verarbeite Audio...";
+
+      processor.disconnect();
+      input.disconnect();
+      globalStream.getTracks().forEach(track => track.stop());
+      await audioContext.close();
+
+      const wavBlob = encodeWAV(audioData, sampleRate);
+      const formData = new FormData();
+      formData.append("file", wavBlob, "recording.wav");
+
+      try {
+        const res = await fetch("/transcribe", { method: "POST", body: formData });
+        const data = await res.json();
+        outputEl.textContent = data.text;
+        statusEl.textContent = "Status: Fertig";
+      } catch (err) {
+        statusEl.textContent = "Fehler bei der Verbindung zum Server.";
+      }
+    };
+
+    function encodeWAV(buffers, rate) {
+      const length = buffers.reduce((acc, b) => acc + b.length, 0);
+      const buffer = new ArrayBuffer(44 + length * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, "RIFF");
+      view.setUint32(4, 36 + length * 2, true);
+      writeString(8, "WAVE");
+      writeString(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true);
+      view.setUint32(28, rate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, "data");
+      view.setUint32(40, length * 2, true);
+
+      let offset = 44;
+      for (const b of buffers) {
+        for (let i = 0; i < b.length; i++, offset += 2) {
+          const s = Math.max(-1, Math.min(1, b[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+      }
+      return new Blob([view], { type: "audio/wav" });
+    }
+  </script>
+</body>
+</html>
