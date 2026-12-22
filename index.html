@@ -144,6 +144,51 @@
             align-items: start;
         }
 
+        /* Recruiter / Büro-Demo Box */
+        .demo-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+        }
+        .demo-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #166534;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .demo-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .demo-btn {
+            background-color: #15803d;
+            color: #ffffff;
+            border: none;
+            padding: 10px 14px;
+            font-size: 0.92rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .demo-btn:hover:not(:disabled) {
+            background-color: #166534;
+        }
+        .demo-btn.secondary {
+            background-color: #ffffff;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+        .demo-btn.secondary:hover:not(:disabled) {
+            background-color: #f0fdf4;
+        }
+
         .controls {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -377,9 +422,9 @@
             .controls {
                 grid-template-columns: 1fr;
             }
-            .controls button {
+            .controls button, .demo-btn {
                 width: 100%;
-                padding: 14px;
+                padding: 13px;
             }
             textarea#answerEdit {
                 min-height: 290px;
@@ -419,17 +464,17 @@
             <p>
                 <strong>Dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof.</strong><br>
                 Du musst nicht selbst in 150 Seiten PDF-Fahrplan suchen – die KI findet deine Züge in Sekunden.<br>
-                1. Tippe auf <strong>„🎙️ Aufnahme starten“</strong> und stelle deine Frage (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em>).<br>
+                1. Tippe auf <strong>„🎙️ Aufnahme starten“</strong> (oder nutze im Büro ohne Mikrofon den <strong>Demo-Button</strong>).<br>
                 2. Tippe auf <strong>„⏹️ Stopp & Senden“</strong> und warte kurz auf den Ladekreis.<br>
-                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan springt auf Laptop und Smartphone automatisch auf die passende Seite.
+                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan springt automatisch auf die passende Seite.
             </p>
         </div>
 
         <div class="info-card tech">
             <h3>⚙️ So arbeitet das Backend (Python FastAPI + Google Gemini API):</h3>
             <ul>
-                <li><strong>FastAPI (Python-Backend):</strong> Nimmt deine Sprachaufnahme über den Endpunkt <code>/transcribe</code> entgegen und wandelt sie per Spracherkennung in deutschen Text um.</li>
-                <li><strong>Google Gemini API:</strong> Analysiert deine Frage zusammen mit dem gesamten Stuttgarter Abfahrtsplan (inklusive Zwischenhalten, Wochentagen und Gültigkeitszeiträumen).</li>
+                <li><strong>FastAPI (Python-Backend):</strong> Nimmt deine Sprachaufnahme (<code>/transcribe</code>) oder Demo-Anfrage (<code>/ask-text</code>) entgegen und filtert relevante Seiten aus <code>fahrplan.json</code> vor.</li>
+                <li><strong>Google Gemini API:</strong> Analysiert deine Frage zusammen mit dem gefilterten Stuttgarter Abfahrtsplan (inklusive Zwischenhalten, Wochentagen und Gültigkeitszeiträumen).</li>
                 <li><strong>Strukturierte Antwort & Live-PDF.js:</strong> Gemini liefert die Züge sauber gegliedert plus die exakte PDF-Seitenzahl zurück, sodass Sprachausgabe und PDF.js-Canvas synchron aktualisiert werden.</li>
             </ul>
         </div>
@@ -437,6 +482,15 @@
 
     <div class="main-layout">
         <div>
+            <!-- Schnell-Demo für Recruiter / Büro ohne Mikrofon -->
+            <div class="demo-box">
+                <div class="demo-title">⚡ Im Büro ohne Mikrofon? Demo-Frage per Klick testen (lautlos):</div>
+                <div class="demo-actions">
+                    <button id="demoHeilbronnBtn" class="demo-btn">🚆 Demo: „Zug nach Heilbronn ab 9 Uhr“</button>
+                    <button id="demoMuenchenBtn" class="demo-btn secondary">🚆 Demo: „Zug nach München ab 11 Uhr“</button>
+                </div>
+            </div>
+
             <div class="controls">
                 <button id="startBtn">🎙️ Aufnahme starten</button>
                 <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
@@ -504,6 +558,9 @@
         const stopBtn = document.getElementById("stopBtn");
         const speakBtn = document.getElementById("speakBtn");
         const stopSpeakBtn = document.getElementById("stopSpeakBtn");
+        const demoHeilbronnBtn = document.getElementById("demoHeilbronnBtn");
+        const demoMuenchenBtn = document.getElementById("demoMuenchenBtn");
+
         const statusDiv = document.getElementById("status");
         const loader = document.getElementById("loader");
         const questionBox = document.getElementById("questionBox");
@@ -629,6 +686,52 @@
             sourceBadge.innerText = "✓ Aus sbahn.pdf ausgelesen";
             renderPdfPage(1);
         }
+
+        // Demo-Abfrage per Klick (ohne Mikrofon und lautlos für Büro-Umgebungen)
+        async function runDemoQuery(frageText) {
+            resetUI();
+            demoHeilbronnBtn.disabled = true;
+            demoMuenchenBtn.disabled = true;
+            startBtn.disabled = true;
+            loader.style.display = "block";
+            statusDiv.innerText = "Status: Demo-Frage läuft – sbahn.pdf wird durchsucht...";
+
+            try {
+                const response = await fetch("/ask-text", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ frage: frageText })
+                });
+                const data = await response.json();
+
+                loader.style.display = "none";
+                statusDiv.innerText = "Status: Fertig (Lautlos-Modus – für Sprachausgabe 'Nochmal vorlesen' klicken)";
+                questionBox.style.display = "block";
+                questionText.innerText = data.text || frageText;
+
+                if (data.status === "ok" && data.answer) {
+                    answerBox.style.display = "block";
+                    answerEdit.value = data.answer;
+                    speakBtn.disabled = false;
+                    jumpToPdfPage(data.page);
+                }
+            } catch (err) {
+                loader.style.display = "none";
+                statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
+            } finally {
+                demoHeilbronnBtn.disabled = false;
+                demoMuenchenBtn.disabled = false;
+                startBtn.disabled = false;
+            }
+        }
+
+        demoHeilbronnBtn.addEventListener("click", () => {
+            runDemoQuery("Wann gibt es einen Zug nach Heilbronn ab 9 Uhr?");
+        });
+
+        demoMuenchenBtn.addEventListener("click", () => {
+            runDemoQuery("Wann fährt ein Zug nach München ab 11 Uhr?");
+        });
 
         startBtn.addEventListener("click", async () => {
             resetUI();
