@@ -61,7 +61,11 @@ Beantworte die Frage des Nutzers ausschließlich auf Basis des folgenden Abfahrt
 Beachte dabei unbedingt:
 1. Zwischenhalte (z.B. Heilbronn Hbf bei Zügen Richtung Würzburg oder Osterburken, oder Schwäbisch Hall-Hessental Richtung Crailsheim/Nürnberg).
 2. Verkehrstage (Mo-Fr, Sa, So) und Gültigkeitszeiträume (*).
-3. Formuliere 'antwort_text' kurz, klar und gut vorlesbar (keine Sternchen, keine Aufzählungszeichen, keine Markdown-Formatierung). Nenne die nächsten 2 bis 3 passenden Züge mit Abfahrtszeit, Zuglinie, Gleis und Ankunftszeit am Zielbahnhof.
+3. Strukturiere 'antwort_text' sehr übersichtlich mit Absätzen (jeweils zwei Zeilenumbrüche \\n\\n zwischen den einzelnen Zügen), damit man jeden Zug sofort als eigenen Block erkennt:
+   - Zeile 1: Kurzer Einleitungssatz (z.B. „Ab 9 Uhr gibt es folgende Verbindungen nach Heilbronn:“)
+   - Danach für jeden der nächsten 3 Züge ein eigener Absatz im Format:
+     „Verbindung 1: Abfahrt um 09:08 Uhr mit dem RE 8 von Gleis 7. Ankunft in Heilbronn Hbf um 09:47 Uhr.“
+   - Verwende KEINE Markdown-Sternchen (*), Rauten (#) oder Sonderzeichen, damit die Sprachausgabe flüssig vorliest.
 4. Gib in 'seite' die genaue Seitenzahl (als Zahl) an, auf der die erste passende Verbindung im Abfahrtsplan steht.
 
 Frage des Nutzers: "{user_text}"

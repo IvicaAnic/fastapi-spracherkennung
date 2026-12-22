@@ -3,94 +3,215 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stuttgart Hbf – Sprach-Fahrplanauskunft</title>
+    <title>Stuttgart Hbf – KI-Sprach-Fahrplanauskunft | Ivica Anic</title>
     <style>
+        :root {
+            --primary: #ec0016;
+            --primary-dark: #c50012;
+            --dark: #1e293b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #475569;
+            --accent-blue: #eff6ff;
+            --accent-blue-border: #3b82f6;
+        }
         * {
             box-sizing: border-box;
         }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            max-width: 1200px;
-            margin: 20px auto;
-            padding: 0 16px;
-            background-color: #f3f4f6;
-            color: #111827;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 18px 16px 40px;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+
+        .dev-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        }
+        .dev-info h2 {
+            margin: 0 0 4px 0;
+            font-size: 1.25rem;
+            letter-spacing: 0.01em;
+        }
+        .dev-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .dev-tag {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .dev-contact {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.92rem;
+        }
+        .dev-contact a {
+            color: #93c5fd;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .dev-contact a:hover {
+            text-decoration: underline;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .db-badge {
+            background-color: var(--primary);
+            color: #ffffff;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            letter-spacing: 0.04em;
         }
         h1 {
-            font-size: clamp(1.35rem, 3vw, 1.75rem);
-            margin-bottom: 14px;
+            font-size: clamp(1.3rem, 3vw, 1.75rem);
+            margin: 0;
         }
-        .intro-box {
-            background-color: #eff6ff;
-            border-left: 5px solid #2563eb;
-            border-radius: 8px;
-            padding: 14px 18px;
-            margin-bottom: 20px;
-            line-height: 1.55;
-            font-size: 0.95rem;
-        }
-        .layout {
+
+        .info-grid {
             display: grid;
-            grid-template-columns: 1fr 1.15fr;
-            gap: 20px;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .info-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .info-card.guide {
+            background-color: var(--accent-blue);
+            border-left: 5px solid var(--accent-blue-border);
+        }
+        .info-card.tech {
+            background-color: #f8fafc;
+            border-left: 5px solid #0f172a;
+        }
+        .info-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.02rem;
+            color: var(--text);
+        }
+        .info-card p, .info-card ul {
+            margin: 0;
+            font-size: 0.92rem;
+            color: #1e293b;
+        }
+        .info-card ul {
+            padding-left: 18px;
+            margin-top: 6px;
+        }
+        .info-card li {
+            margin-bottom: 4px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1.05fr 1.15fr;
+            gap: 22px;
             align-items: start;
         }
+
         .controls {
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
             gap: 10px;
-            flex-wrap: wrap;
             margin-bottom: 14px;
         }
         button, .pdf-link-btn {
-            padding: 12px 16px;
-            font-size: 1rem;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
+            padding: 13px 14px;
+            font-size: 0.98rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
             cursor: pointer;
             background-color: #ffffff;
-            font-weight: 500;
+            font-weight: 600;
             text-decoration: none;
-            color: #111827;
+            color: var(--text);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            transition: background-color 0.2s;
+            gap: 7px;
+            transition: all 0.18s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
         button:hover:not(:disabled), .pdf-link-btn:hover {
-            background-color: #f3f4f6;
+            background-color: #f8fafc;
+            transform: translateY(-1px);
         }
         button:disabled {
-            opacity: 0.5;
+            opacity: 0.45;
             cursor: not-allowed;
+            transform: none;
         }
         #startBtn {
-            background-color: #111827;
+            background-color: var(--primary);
             color: #ffffff;
-            border-color: #111827;
+            border-color: var(--primary);
         }
         #startBtn:hover:not(:disabled) {
-            background-color: #374151;
+            background-color: var(--primary-dark);
         }
+        #startBtn.recording {
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(236, 0, 22, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0); }
+        }
+
         .status-bar {
             display: flex;
             align-items: center;
             gap: 12px;
-            background: #ffffff;
-            padding: 12px 16px;
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
+            background: var(--card);
+            padding: 13px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
             margin-bottom: 14px;
             font-size: 0.95rem;
-            color: #374151;
+            font-weight: 500;
+            color: var(--muted);
         }
         .spinner {
             width: 22px;
             height: 22px;
-            border: 3px solid #e5e7eb;
-            border-top: 3px solid #2563eb;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid var(--primary);
             border-radius: 50%;
-            animation: spin 0.9s linear infinite;
+            animation: spin 0.85s linear infinite;
             display: none;
             flex-shrink: 0;
         }
@@ -98,20 +219,21 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
         .box {
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 16px;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
             margin-bottom: 14px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
         }
         .label {
             font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #6b7280;
-            margin-bottom: 8px;
+            color: #64748b;
+            margin-bottom: 10px;
             font-weight: 700;
             display: flex;
             justify-content: space-between;
@@ -122,35 +244,44 @@
         .badge {
             background-color: #dcfce7;
             color: #166534;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
             text-transform: none;
+            font-weight: 600;
         }
+        #questionText {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
         textarea#answerEdit {
             width: 100%;
-            min-height: 140px;
+            min-height: 260px;
             font-family: inherit;
-            font-size: 1.05rem;
-            line-height: 1.5;
-            padding: 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
+            font-size: 1.04rem;
+            line-height: 1.65;
+            padding: 14px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
             resize: vertical;
-            color: #111827;
-            background-color: #fafafa;
+            color: var(--text);
+            background-color: #f8fafc;
         }
         textarea#answerEdit:focus {
             outline: none;
-            border-color: #2563eb;
+            border-color: var(--accent-blue-border);
             background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
+
         .pdf-panel {
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 14px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
         }
         .pdf-header {
             display: flex;
@@ -158,12 +289,12 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 10px;
-            font-weight: 600;
-            font-size: 0.95rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+            font-size: 0.98rem;
         }
         .pdf-link-btn {
-            padding: 6px 12px;
+            padding: 7px 12px;
             font-size: 0.85rem;
             background-color: #eff6ff;
             border-color: #bfdbfe;
@@ -171,10 +302,11 @@
         }
         #pdfContainer {
             width: 100%;
-            height: 620px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
+            height: 650px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
             overflow: hidden;
+            background: #e2e8f0;
         }
         #pdfViewer {
             width: 100%;
@@ -182,8 +314,8 @@
             border: none;
         }
 
-        @media (max-width: 900px) {
-            .layout {
+        @media (max-width: 950px) {
+            .info-grid, .main-layout {
                 grid-template-columns: 1fr;
             }
             #pdfContainer {
@@ -193,36 +325,72 @@
 
         @media (max-width: 600px) {
             body {
-                margin: 12px auto;
-                padding: 0 12px;
+                padding: 12px 12px 30px;
+            }
+            .dev-banner {
+                padding: 14px 16px;
             }
             .controls {
-                flex-direction: column;
+                grid-template-columns: 1fr;
             }
             .controls button {
                 width: 100%;
                 padding: 14px;
             }
+            textarea#answerEdit {
+                min-height: 290px;
+                font-size: 1rem;
+            }
             #pdfContainer {
-                height: 380px;
+                height: 360px;
             }
         }
     </style>
 </head>
 <body>
 
-    <h1>🚆 Stuttgart Hbf – Sprach-Fahrplanauskunft</h1>
-
-    <div class="intro-box">
-        <strong>Was macht diese Seite? Sie ist dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof.</strong><br>
-        <strong>Warum ist das praktisch? Du musst nicht selbst in über 150 Seiten PDF-Fahrplan blättern – das übernimmt die KI für dich.</strong><br><br>
-        <strong>So bedienst du die Seite in 3 einfachen Schritten:</strong><br>
-        <strong>1. Klicke auf „🎙️ Aufnahme starten“ und sprich deine Frage deutlich ins Mikrofon (zum Beispiel: „Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“).</strong><br>
-        <strong>2. Klicke auf „⏹️ Stopp & Senden“ und warte kurz, während der Ladekreis dreht und der Fahrplan durchsucht wird.</strong><br>
-        <strong>3. Die Antwort wird dir sofort laut vorgelesen, erscheint im Textfeld zum Bearbeiten und der originale DB-Fahrplan springt automatisch auf die richtige Seite!</strong>
+    <div class="dev-banner">
+        <div class="dev-info">
+            <h2>👨‍💻 Ivica Anic</h2>
+            <div class="dev-tags">
+                <span class="dev-tag">25 Jahre Praxiserfahrung als Software-Ingenieur</span>
+                <span class="dev-tag">3 Jahre Erfahrung als KI-Entwickler</span>
+            </div>
+        </div>
+        <div class="dev-contact">
+            <span>📧 E-Mail: <a href="mailto:delfa.anic@gmail.com">delfa.anic@gmail.com</a></span>
+            <span>📱 Handy: <a href="tel:+4915235862002">+49 152 35862002</a></span>
+        </div>
     </div>
 
-    <div class="layout">
+    <div class="app-header">
+        <span class="db-badge">DB • KI</span>
+        <h1>Stuttgart Hbf – Sprach-Fahrplanauskunft</h1>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-card guide">
+            <h3>🧭 So bedienst du diese Seite (einfach erklärt):</h3>
+            <p>
+                <strong>Dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof.</strong><br>
+                Du musst nicht selbst in 150 Seiten PDF-Fahrplan suchen – die KI findet deine Züge in Sekunden.<br>
+                1. Tippe auf <strong>„🎙️ Aufnahme starten“</strong> und stelle deine Frage (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em>).<br>
+                2. Tippe auf <strong>„⏹️ Stopp & Senden“</strong> und warte kurz auf den Ladekreis.<br>
+                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan rechts springt automatisch auf die passende Seite.
+            </p>
+        </div>
+
+        <div class="info-card tech">
+            <h3>⚙️ So arbeitet das Backend (Python FastAPI + Google Gemini API):</h3>
+            <ul>
+                <li><strong>FastAPI (Python-Backend):</strong> Nimmt deine Sprachaufnahme über den Endpunkt <code>/transcribe</code> entgegen und wandelt sie per Spracherkennung in deutschen Text um.</li>
+                <li><strong>Google Gemini API:</strong> Analysiert deine Frage zusammen mit dem gesamten Stuttgarter Abfahrtsplan (inklusive Zwischenhalten, Wochentagen und Gültigkeitszeiträumen).</li>
+                <li><strong>Strukturierte Antwort & Live-PDF:</strong> Gemini liefert die Züge sauber gegliedert plus die exakte PDF-Seitenzahl zurück, sodass Browser-Sprachausgabe und PDF-Ansicht synchron aktualisiert werden.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="main-layout">
         <div>
             <div class="controls">
                 <button id="startBtn">🎙️ Aufnahme starten</button>
@@ -242,10 +410,10 @@
 
             <div id="answerBox" class="box" style="display: none;">
                 <div class="label">
-                    <span>Fahrplanauskunft (bearbeitbar)</span>
+                    <span>Fahrplanauskunft (übersichtlich & bearbeitbar)</span>
                     <span id="sourceBadge" class="badge">✓ Aus sbahn.pdf ausgelesen</span>
                 </div>
-                <textarea id="answerEdit" placeholder="Hier erscheint die Antwort..."></textarea>
+                <textarea id="answerEdit" placeholder="Hier erscheint die strukturierte Antwort..."></textarea>
             </div>
         </div>
 
@@ -295,115 +463,137 @@
         });
 
         function jumpToPdfPage(pageNumber) {
-const page = pageNumber || 1;
-pdfPageInfo.innerText = "Seite " + page;
-sourceBadge.innerText = "✓ Aus sbahn.pdf (Seite " + page + ") ausgelesen";
-openPdfLink.href = "/sbahn.pdf#page=" + page;
-const newIframe = document.createElement("iframe");
-newIframe.id = "pdfViewer";
-newIframe.style.width = "100%";
-newIframe.style.height = "100%";
-newIframe.style.border = "none";
-newIframe.src = "/sbahn.pdf?t=" + Date.now() + "#page=" + page + "&zoom=125";
-pdfContainer.innerHTML = "";
-pdfContainer.appendChild(newIframe);
-}
-startBtn.addEventListener("click", async () => {
-window.speechSynthesis.cancel();
-audioData = new Array();
-try {
-mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-audioContext = new (window.AudioContext || window.webkitAudioContext)();
-audioInput = audioContext.createMediaStreamSource(mediaStream);
-processor = audioContext.createScriptProcessor(4096, 1, 1);
-processor.onaudioprocess = (e) => {
-const channelData = e.inputBuffer.getChannelData(0);
-audioData.push(new Float32Array(channelData));
-};
-audioInput.connect(processor);
-processor.connect(audioContext.destination);
-startBtn.disabled = true;
-stopBtn.disabled = false;
-loader.style.display = "none";
-statusDiv.innerText = "Status: Aufnahme läuft... Bitte jetzt sprechen.";
-} catch (err) {
-statusDiv.innerText = "Fehler: Mikrofonzugriff verweigert (" + err.message + ")";
-}
-});
-stopBtn.addEventListener("click", async () => {
-startBtn.disabled = false;
-stopBtn.disabled = true;
-loader.style.display = "block";
-statusDiv.innerText = "Status: Bitte warten – Sprache wird erkannt und sbahn.pdf wird durchsucht...";
-processor.disconnect();
-audioInput.disconnect();
-mediaStream.getTracks().forEach(track => track.stop());
-const sampleRate = audioContext.sampleRate;
-await audioContext.close();
-const wavBlob = encodeWAV(audioData, sampleRate);
-const formData = new FormData();
-formData.append("file", wavBlob, "aufnahme.wav");
-try {
-const response = await fetch("/transcribe", {
-method: "POST",
-body: formData
-});
-const data = await response.json();
-loader.style.display = "none";
-statusDiv.innerText = "Status: Fertig";
-questionBox.style.display = "block";
-questionText.innerText = data.text || "Keine Sprache erkannt.";
-if (data.status === "ok" && data.answer) {
-answerBox.style.display = "block";
-answerEdit.value = data.answer;
-speakBtn.disabled = false;
-jumpToPdfPage(data.page);
-speakText(data.answer);
-} else {
-answerBox.style.display = "none";
-speakBtn.disabled = true;
-}
-} catch (err) {
-loader.style.display = "none";
-statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
-}
-});
-function encodeWAV(buffers, sampleRate) {
-let totalLength = buffers.reduce((acc, buf) => acc + buf.length, 0);
-let samples = new Float32Array(totalLength);
-let offset = 0;
-for (let buf of buffers) {
-samples.set(buf, offset);
-offset += buf.length;
-}
-const buffer = new ArrayBuffer(44 + samples.length * 2);
-const view = new DataView(buffer);
-const writeString = (offset, string) => {
-for (let i = 0; i < string.length; i++) {
-view.setUint8(offset + i, string.charCodeAt(i));
-}
-};
-writeString(0, "RIFF");
-view.setUint32(4, 36 + samples.length * 2, true);
-writeString(8, "WAVE");
-writeString(12, "fmt ");
-view.setUint32(16, 16, true);
-view.setUint16(20, 1, true);
-view.setUint16(22, 1, true);
-view.setUint32(24, sampleRate, true);
-view.setUint32(28, sampleRate * 2, true);
-view.setUint16(32, 2, true);
-view.setUint16(34, 16, true);
-writeString(36, "data");
-view.setUint32(40, samples.length * 2, true);
-let pos = 44;
-for (let i = 0; i < samples.length; i++, pos += 2) {
-let s = Math.max(-1, Math.min(1, samples[i]));
-view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-}
-return new Blob([view], { type: "audio/wav" });
-}
+            const page = pageNumber || 1;
+            pdfPageInfo.innerText = "Seite " + page;
+            sourceBadge.innerText = "✓ Aus sbahn.pdf (Seite " + page + ") ausgelesen";
+            openPdfLink.href = "/sbahn.pdf#page=" + page;
 
+            const newIframe = document.createElement("iframe");
+            newIframe.id = "pdfViewer";
+            newIframe.style.width = "100%";
+            newIframe.style.height = "100%";
+            newIframe.style.border = "none";
+            newIframe.src = "/sbahn.pdf?t=" + Date.now() + "#page=" + page + "&zoom=125";
+
+            pdfContainer.innerHTML = "";
+            pdfContainer.appendChild(newIframe);
+        }
+
+        startBtn.addEventListener("click", async () => {
+            window.speechSynthesis.cancel();
+            audioData = new Array();
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioInput = audioContext.createMediaStreamSource(mediaStream);
+                processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                processor.onaudioprocess = (e) => {
+                    const channelData = e.inputBuffer.getChannelData(0);
+                    audioData.push(new Float32Array(channelData));
+                };
+
+                audioInput.connect(processor);
+                processor.connect(audioContext.destination);
+
+                startBtn.disabled = true;
+                startBtn.classList.add("recording");
+                stopBtn.disabled = false;
+                loader.style.display = "none";
+                statusDiv.innerText = "Status: Aufnahme läuft... Bitte jetzt sprechen.";
+            } catch (err) {
+                statusDiv.innerText = "Fehler: Mikrofonzugriff verweigert (" + err.message + ")";
+            }
+        });
+
+        stopBtn.addEventListener("click", async () => {
+            startBtn.disabled = false;
+            startBtn.classList.remove("recording");
+            stopBtn.disabled = true;
+            loader.style.display = "block";
+            statusDiv.innerText = "Status: Bitte warten – Sprache wird erkannt und sbahn.pdf wird durchsucht...";
+
+            processor.disconnect();
+            audioInput.disconnect();
+            mediaStream.getTracks().forEach(track => track.stop());
+
+            const sampleRate = audioContext.sampleRate;
+            await audioContext.close();
+
+            const wavBlob = encodeWAV(audioData, sampleRate);
+            const formData = new FormData();
+            formData.append("file", wavBlob, "aufnahme.wav");
+
+            try {
+                const response = await fetch("/transcribe", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+
+                loader.style.display = "none";
+                statusDiv.innerText = "Status: Fertig";
+                questionBox.style.display = "block";
+                questionText.innerText = data.text || "Keine Sprache erkannt.";
+
+                if (data.status === "ok" && data.answer) {
+                    answerBox.style.display = "block";
+                    answerEdit.value = data.answer;
+                    speakBtn.disabled = false;
+
+                    jumpToPdfPage(data.page);
+                    speakText(data.answer);
+                } else {
+                    answerBox.style.display = "none";
+                    speakBtn.disabled = true;
+                }
+            } catch (err) {
+                loader.style.display = "none";
+                statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
+            }
+        });
+
+        function encodeWAV(buffers, sampleRate) {
+            let totalLength = buffers.reduce((acc, buf) => acc + buf.length, 0);
+            let samples = new Float32Array(totalLength);
+            let offset = 0;
+            for (let buf of buffers) {
+                samples.set(buf, offset);
+                offset += buf.length;
+            }
+
+            const buffer = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, "RIFF");
+            view.setUint32(4, 36 + samples.length * 2, true);
+            writeString(8, "WAVE");
+            writeString(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, "data");
+            view.setUint32(40, samples.length * 2, true);
+
+            let pos = 44;
+            for (let i = 0; i < samples.length; i++, pos += 2) {
+                let s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+
+            return new Blob([view], { type: "audio/wav" });
+        }
     </script>
 </body>
 </html>
