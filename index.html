@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stuttgart Hbf – KI-Sprach-Fahrplanauskunft | Ivica Anic</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
             --primary: #ec0016;
@@ -145,13 +146,13 @@
 
         .controls {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-columns: 1fr 1fr;
             gap: 10px;
             margin-bottom: 14px;
         }
-        button, .pdf-link-btn {
-            padding: 13px 14px;
-            font-size: 0.98rem;
+        button, .pdf-link-btn, .nav-btn {
+            padding: 12px 14px;
+            font-size: 0.96rem;
             border: 1px solid #cbd5e1;
             border-radius: 10px;
             cursor: pointer;
@@ -166,11 +167,11 @@
             transition: all 0.18s ease;
             box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
-        button:hover:not(:disabled), .pdf-link-btn:hover {
+        button:hover:not(:disabled), .pdf-link-btn:hover, .nav-btn:hover:not(:disabled) {
             background-color: #f8fafc;
             transform: translateY(-1px);
         }
-        button:disabled {
+        button:disabled, .nav-btn:disabled {
             opacity: 0.45;
             cursor: not-allowed;
             transform: none;
@@ -185,6 +186,14 @@
         }
         #startBtn.recording {
             animation: pulse 1.2s infinite;
+        }
+        #stopSpeakBtn {
+            border-color: #fca5a5;
+            color: #b91c1c;
+            background-color: #fef2f2;
+        }
+        #stopSpeakBtn:hover:not(:disabled) {
+            background-color: #fee2e2;
         }
         @keyframes pulse {
             0% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0.5); }
@@ -289,37 +298,72 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             font-weight: 700;
             font-size: 0.98rem;
         }
+        .pdf-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .nav-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn {
+            padding: 6px 11px;
+            font-size: 0.85rem;
+            border-radius: 6px;
+        }
         .pdf-link-btn {
-            padding: 7px 12px;
+            padding: 6px 11px;
             font-size: 0.85rem;
             background-color: #eff6ff;
             border-color: #bfdbfe;
             color: #1d4ed8;
+            border-radius: 6px;
         }
-        #pdfContainer {
+        #pdfCanvasWrapper {
             width: 100%;
-            height: 650px;
+            max-height: 680px;
+            overflow: auto;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
-            overflow: hidden;
-            background: #e2e8f0;
+            background: #cbd5e1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 8px;
         }
-        #pdfViewer {
-            width: 100%;
-            height: 100%;
-            border: none;
+        #pdfCanvas {
+            max-width: 100%;
+            height: auto;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            display: block;
+        }
+        #pdfLoadingMsg {
+            padding: 40px 16px;
+            color: #334155;
+            font-weight: 600;
+            text-align: center;
         }
 
         @media (max-width: 950px) {
             .info-grid, .main-layout {
                 grid-template-columns: 1fr;
             }
-            #pdfContainer {
-                height: 480px;
+            #pdfCanvasWrapper {
+                max-height: 540px;
             }
         }
 
@@ -341,8 +385,9 @@
                 min-height: 290px;
                 font-size: 1rem;
             }
-            #pdfContainer {
-                height: 360px;
+            #pdfCanvasWrapper {
+                max-height: 460px;
+                padding: 4px;
             }
         }
     </style>
@@ -376,7 +421,7 @@
                 Du musst nicht selbst in 150 Seiten PDF-Fahrplan suchen – die KI findet deine Züge in Sekunden.<br>
                 1. Tippe auf <strong>„🎙️ Aufnahme starten“</strong> und stelle deine Frage (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em>).<br>
                 2. Tippe auf <strong>„⏹️ Stopp & Senden“</strong> und warte kurz auf den Ladekreis.<br>
-                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan rechts springt automatisch auf die passende Seite.
+                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan springt auf Laptop und Smartphone automatisch auf die passende Seite.
             </p>
         </div>
 
@@ -385,7 +430,7 @@
             <ul>
                 <li><strong>FastAPI (Python-Backend):</strong> Nimmt deine Sprachaufnahme über den Endpunkt <code>/transcribe</code> entgegen und wandelt sie per Spracherkennung in deutschen Text um.</li>
                 <li><strong>Google Gemini API:</strong> Analysiert deine Frage zusammen mit dem gesamten Stuttgarter Abfahrtsplan (inklusive Zwischenhalten, Wochentagen und Gültigkeitszeiträumen).</li>
-                <li><strong>Strukturierte Antwort & Live-PDF:</strong> Gemini liefert die Züge sauber gegliedert plus die exakte PDF-Seitenzahl zurück, sodass Browser-Sprachausgabe und PDF-Ansicht synchron aktualisiert werden.</li>
+                <li><strong>Strukturierte Antwort & Live-PDF.js:</strong> Gemini liefert die Züge sauber gegliedert plus die exakte PDF-Seitenzahl zurück, sodass Sprachausgabe und PDF.js-Canvas synchron aktualisiert werden.</li>
             </ul>
         </div>
     </div>
@@ -396,6 +441,7 @@
                 <button id="startBtn">🎙️ Aufnahme starten</button>
                 <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
                 <button id="speakBtn" disabled>🔊 Nochmal vorlesen</button>
+                <button id="stopSpeakBtn" disabled>🔇 Vorlesen stoppen</button>
             </div>
 
             <div class="status-bar">
@@ -420,15 +466,34 @@
         <div class="pdf-panel">
             <div class="pdf-header">
                 <span>📄 Original-Fahrplan (<span id="pdfPageInfo" style="color: #2563eb;">Seite 1</span>)</span>
-                <a id="openPdfLink" class="pdf-link-btn" href="/sbahn.pdf#page=1" target="_blank">↗ Vollbild / Handy-Ansicht</a>
+                <a id="openPdfLink" class="pdf-link-btn" href="/sbahn.pdf#page=1" target="_blank">↗ PDF extern öffnen</a>
             </div>
-            <div id="pdfContainer">
-                <iframe id="pdfViewer" src="/sbahn.pdf#page=1&zoom=110"></iframe>
+            <div class="pdf-toolbar">
+                <div class="nav-group">
+                    <button id="prevPageBtn" class="nav-btn" disabled>◀ Zurück</button>
+                    <span id="pageIndicator" style="font-size: 0.88rem; font-weight: 600; padding: 0 6px;">1 / 150</span>
+                    <button id="nextPageBtn" class="nav-btn" disabled>Weiter ▶</button>
+                </div>
+                <div class="nav-group">
+                    <button id="zoomOutBtn" class="nav-btn" title="Verkleinern">➖</button>
+                    <button id="zoomInBtn" class="nav-btn" title="Vergrößern">➕</button>
+                </div>
+            </div>
+            <div id="pdfCanvasWrapper">
+                <div id="pdfLoadingMsg">Lade Fahrplan-Vorschau...</div>
+                <canvas id="pdfCanvas" style="display: none;"></canvas>
             </div>
         </div>
     </div>
 
     <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        let pdfDoc = null;
+        let currentPage = 1;
+        let currentScale = 1.4;
+        let renderTask = null;
+
         let audioContext;
         let mediaStream;
         let processor;
@@ -438,6 +503,7 @@
         const startBtn = document.getElementById("startBtn");
         const stopBtn = document.getElementById("stopBtn");
         const speakBtn = document.getElementById("speakBtn");
+        const stopSpeakBtn = document.getElementById("stopSpeakBtn");
         const statusDiv = document.getElementById("status");
         const loader = document.getElementById("loader");
         const questionBox = document.getElementById("questionBox");
@@ -446,8 +512,82 @@
         const answerEdit = document.getElementById("answerEdit");
         const sourceBadge = document.getElementById("sourceBadge");
         const pdfPageInfo = document.getElementById("pdfPageInfo");
-        const pdfContainer = document.getElementById("pdfContainer");
         const openPdfLink = document.getElementById("openPdfLink");
+
+        const prevPageBtn = document.getElementById("prevPageBtn");
+        const nextPageBtn = document.getElementById("nextPageBtn");
+        const pageIndicator = document.getElementById("pageIndicator");
+        const zoomInBtn = document.getElementById("zoomInBtn");
+        const zoomOutBtn = document.getElementById("zoomOutBtn");
+        const pdfCanvas = document.getElementById("pdfCanvas");
+        const pdfLoadingMsg = document.getElementById("pdfLoadingMsg");
+        const ctx = pdfCanvas.getContext("2d");
+
+        async function initPdfViewer() {
+            try {
+                pdfDoc = await pdfjsLib.getDocument("/sbahn.pdf").promise;
+                pdfLoadingMsg.style.display = "none";
+                pdfCanvas.style.display = "block";
+                renderPdfPage(1);
+            } catch (err) {
+                pdfLoadingMsg.innerText = "Vorschau konnte nicht geladen werden. Nutze 'PDF extern öffnen'.";
+            }
+        }
+
+        async function renderPdfPage(num) {
+            if (!pdfDoc) return;
+            const totalPages = pdfDoc.numPages;
+            currentPage = Math.max(1, Math.min(num, totalPages));
+
+            pdfPageInfo.innerText = "Seite " + currentPage;
+            pageIndicator.innerText = currentPage + " / " + totalPages;
+            openPdfLink.href = "/sbahn.pdf#page=" + currentPage;
+
+            prevPageBtn.disabled = currentPage <= 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+
+            if (renderTask) {
+                renderTask.cancel();
+            }
+
+            try {
+                const page = await pdfDoc.getPage(currentPage);
+                const viewport = page.getViewport({ scale: currentScale });
+                pdfCanvas.height = viewport.height;
+                pdfCanvas.width = viewport.width;
+
+                renderTask = page.render({
+                    canvasContext: ctx,
+                    viewport: viewport
+                });
+                await renderTask.promise;
+            } catch (e) {
+            }
+        }
+
+        prevPageBtn.addEventListener("click", () => renderPdfPage(currentPage - 1));
+        nextPageBtn.addEventListener("click", () => renderPdfPage(currentPage + 1));
+        zoomInBtn.addEventListener("click", () => {
+            currentScale = Math.min(2.6, currentScale + 0.25);
+            renderPdfPage(currentPage);
+        });
+        zoomOutBtn.addEventListener("click", () => {
+            currentScale = Math.max(0.8, currentScale - 0.25);
+            renderPdfPage(currentPage);
+        });
+
+        function jumpToPdfPage(pageNumber) {
+            const page = pageNumber || 1;
+            sourceBadge.innerText = "✓ Aus sbahn.pdf (Seite " + page + ") ausgelesen";
+            renderPdfPage(page);
+        }
+
+        function stopSpeaking() {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+            stopSpeakBtn.disabled = true;
+        }
 
         function speakText(text) {
             if (!("speechSynthesis" in window) || !text) return;
@@ -455,6 +595,18 @@
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = "de-DE";
             utterance.rate = 1.0;
+
+            utterance.onstart = () => {
+                stopSpeakBtn.disabled = false;
+            };
+            utterance.onend = () => {
+                stopSpeakBtn.disabled = true;
+            };
+            utterance.onerror = () => {
+                stopSpeakBtn.disabled = true;
+            };
+
+            stopSpeakBtn.disabled = false;
             window.speechSynthesis.speak(utterance);
         }
 
@@ -462,25 +614,24 @@
             speakText(answerEdit.value);
         });
 
-        function jumpToPdfPage(pageNumber) {
-            const page = pageNumber || 1;
-            pdfPageInfo.innerText = "Seite " + page;
-            sourceBadge.innerText = "✓ Aus sbahn.pdf (Seite " + page + ") ausgelesen";
-            openPdfLink.href = "/sbahn.pdf#page=" + page;
+        stopSpeakBtn.addEventListener("click", () => {
+            stopSpeaking();
+        });
 
-            const newIframe = document.createElement("iframe");
-            newIframe.id = "pdfViewer";
-            newIframe.style.width = "100%";
-            newIframe.style.height = "100%";
-            newIframe.style.border = "none";
-            newIframe.src = "/sbahn.pdf?t=" + Date.now() + "#page=" + page + "&zoom=125";
-
-            pdfContainer.innerHTML = "";
-            pdfContainer.appendChild(newIframe);
+        function resetUI() {
+            stopSpeaking();
+            questionBox.style.display = "none";
+            questionText.innerText = "";
+            answerBox.style.display = "none";
+            answerEdit.value = "";
+            speakBtn.disabled = true;
+            stopSpeakBtn.disabled = true;
+            sourceBadge.innerText = "✓ Aus sbahn.pdf ausgelesen";
+            renderPdfPage(1);
         }
 
         startBtn.addEventListener("click", async () => {
-            window.speechSynthesis.cancel();
+            resetUI();
             audioData = new Array();
 
             try {
@@ -508,6 +659,7 @@
         });
 
         stopBtn.addEventListener("click", async () => {
+            resetUI();
             startBtn.disabled = false;
             startBtn.classList.remove("recording");
             stopBtn.disabled = true;
@@ -594,6 +746,8 @@
 
             return new Blob([view], { type: "audio/wav" });
         }
+
+        initPdfViewer();
     </script>
 </body>
 </html>
