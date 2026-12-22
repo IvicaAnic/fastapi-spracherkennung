@@ -1,106 +1,242 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <title>Spracherkennung Test</title>
-  <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
-    button { padding: 12px 20px; font-size: 16px; cursor: pointer; margin-right: 10px; }
-    #output { margin-top: 20px; padding: 15px; background: #f4f4f4; border-radius: 6px; min-height: 50px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stuttgart Hbf – Sprach-Fahrplanauskunft</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f9fafb;
+            color: #111827;
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: #ffffff;
+            transition: background-color 0.2s;
+        }
+        button:hover:not(:disabled) {
+            background-color: #f3f4f6;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #startBtn {
+            background-color: #111827;
+            color: #ffffff;
+            border-color: #111827;
+        }
+        #startBtn:hover:not(:disabled) {
+            background-color: #374151;
+        }
+        #status {
+            font-size: 0.95rem;
+            color: #4b5563;
+            margin-bottom: 15px;
+        }
+        .box {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 18px;
+            margin-top: 15px;
+            line-height: 1.5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .answer-text {
+            font-size: 1.1rem;
+            color: #111827;
+        }
+    </style>
 </head>
 <body>
-  <h2>FastAPI Spracherkennung</h2>
-  <button id="startBtn">Aufnahme starten</button>
-  <button id="stopBtn" disabled>Stopp & Senden</button>
-  <p id="status">Status: Bereit</p>
-  <div id="output">Erkannter Text erscheint hier...</div>
 
-  <script>
-    let audioContext, processor, input, globalStream;
-    let audioData = [];
-    const sampleRate = 16000;
+    <h1>🚆 Stuttgart Hbf – Sprachauskunft</h1>
 
-    const startBtn = document.getElementById("startBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const statusEl = document.getElementById("status");
-    const outputEl = document.getElementById("output");
+    <div class="controls">
+        <button id="startBtn">🎙️ Aufnahme starten</button>
+        <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
+        <button id="speakBtn" disabled>🔊 Nochmal vorlesen</button>
+    </div>
 
-    startBtn.onclick = async () => {
-      audioData = [];
-      globalStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioContext = new AudioContext({ sampleRate: sampleRate });
-      input = audioContext.createMediaStreamSource(globalStream);
-      processor = audioContext.createScriptProcessor(4096, 1, 1);
+    <div id="status">Status: Bereit. Frage z. B.: „Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</div>
 
-      processor.onaudioprocess = (e) => {
-        audioData.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-      };
+    <div id="questionBox" class="box" style="display: none;">
+        <div class="label">Deine Frage</div>
+        <div id="questionText"></div>
+    </div>
 
-      input.connect(processor);
-      processor.connect(audioContext.destination);
+    <div id="answerBox" class="box" style="display: none;">
+        <div class="label">Fahrplanauskunft</div>
+        <div id="answerText" class="answer-text"></div>
+    </div>
 
-      startBtn.disabled = true;
-      stopBtn.disabled = false;
-      statusEl.textContent = "Status: Aufnahme läuft... Bitte sprechen!";
-    };
+    <script>
+        let audioContext;
+        let mediaStream;
+        let processor;
+        let audioInput;
+        let audioData = [];
+        let lastAnswer = "";
 
-    stopBtn.onclick = async () => {
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      statusEl.textContent = "Status: Verarbeite Audio...";
+        const startBtn = document.getElementById("startBtn");
+        const stopBtn = document.getElementById("stopBtn");
+        const speakBtn = document.getElementById("speakBtn");
+        const statusDiv = document.getElementById("status");
+        const questionBox = document.getElementById("questionBox");
+        const questionText = document.getElementById("questionText");
+        const answerBox = document.getElementById("answerBox");
+        const answerText = document.getElementById("answerText");
 
-      processor.disconnect();
-      input.disconnect();
-      globalStream.getTracks().forEach(track => track.stop());
-      await audioContext.close();
-
-      const wavBlob = encodeWAV(audioData, sampleRate);
-      const formData = new FormData();
-      formData.append("file", wavBlob, "recording.wav");
-
-      try {
-        const res = await fetch("/transcribe", { method: "POST", body: formData });
-        const data = await res.json();
-        outputEl.textContent = data.text;
-        statusEl.textContent = "Status: Fertig";
-      } catch (err) {
-        statusEl.textContent = "Fehler bei der Verbindung zum Server.";
-      }
-    };
-
-    function encodeWAV(buffers, rate) {
-      const length = buffers.reduce((acc, b) => acc + b.length, 0);
-      const buffer = new ArrayBuffer(44 + length * 2);
-      const view = new DataView(buffer);
-
-      const writeString = (offset, str) => {
-        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-      };
-
-      writeString(0, "RIFF");
-      view.setUint32(4, 36 + length * 2, true);
-      writeString(8, "WAVE");
-      writeString(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, rate, true);
-      view.setUint32(28, rate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeString(36, "data");
-      view.setUint32(40, length * 2, true);
-
-      let offset = 44;
-      for (const b of buffers) {
-        for (let i = 0; i < b.length; i++, offset += 2) {
-          const s = Math.max(-1, Math.min(1, b[i]));
-          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        function speakText(text) {
+            if (!("speechSynthesis" in window) || !text) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = "de-DE";
+            utterance.rate = 1.0;
+            window.speechSynthesis.speak(utterance);
         }
-      }
-      return new Blob([view], { type: "audio/wav" });
-    }
-  </script>
+
+        speakBtn.addEventListener("click", () => {
+            speakText(lastAnswer);
+        });
+
+        startBtn.addEventListener("click", async () => {
+            window.speechSynthesis.cancel();
+            audioData = [];
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioInput = audioContext.createMediaStreamSource(mediaStream);
+                processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+                processor.onaudioprocess = (e) => {
+                    const channelData = e.inputBuffer.getChannelData(0);
+                    audioData.push(new Float32Array(channelData));
+                };
+
+                audioInput.connect(processor);
+                processor.connect(audioContext.destination);
+
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                statusDiv.innerText = "Status: Aufnahme läuft... Bitte jetzt sprechen.";
+            } catch (err) {
+                statusDiv.innerText = "Fehler: Mikrofonzugriff verweigert (" + err.message + ")";
+            }
+        });
+
+        stopBtn.addEventListener("click", async () => {
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            statusDiv.innerText = "Status: Verarbeite Sprache und durchsuche Fahrplan...";
+
+            processor.disconnect();
+            audioInput.disconnect();
+            mediaStream.getTracks().forEach(track => track.stop());
+
+            const sampleRate = audioContext.sampleRate;
+            await audioContext.close();
+
+            const wavBlob = encodeWAV(audioData, sampleRate);
+            const formData = new FormData();
+            formData.append("file", wavBlob, "aufnahme.wav");
+
+            try {
+                const response = await fetch("/transcribe", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+
+                statusDiv.innerText = "Status: Fertig";
+                questionBox.style.display = "block";
+                questionText.innerText = data.text || "Keine Sprache erkannt.";
+
+                if (data.status === "ok" && data.answer) {
+                    answerBox.style.display = "block";
+                    answerText.innerText = data.answer;
+                    lastAnswer = data.answer;
+                    speakBtn.disabled = false;
+                    speakText(data.answer);
+                } else {
+                    answerBox.style.display = "none";
+                    speakBtn.disabled = true;
+                }
+            } catch (err) {
+                statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
+            }
+        });
+
+        // Hilfsfunktion: Erzeugt eine echte 16-Bit PCM WAV-Datei im Browser
+        function encodeWAV(buffers, sampleRate) {
+            let totalLength = buffers.reduce((acc, buf) => acc + buf.length, 0);
+            let samples = new Float32Array(totalLength);
+            let offset = 0;
+            for (let buf of buffers) {
+                samples.set(buf, offset);
+                offset += buf.length;
+            }
+
+            const buffer = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, "RIFF");
+            view.setUint32(4, 36 + samples.length * 2, true);
+            writeString(8, "WAVE");
+            writeString(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, "data");
+            view.setUint32(40, samples.length * 2, true);
+
+            let pos = 44;
+            for (let i = 0; i < samples.length; i++, pos += 2) {
+                let s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+
+            return new Blob([view], { type: "audio/wav" });
+        }
+    </script>
+
 </body>
 </html>
