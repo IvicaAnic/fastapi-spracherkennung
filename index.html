@@ -144,6 +144,50 @@
             align-items: start;
         }
 
+        /* Intuitive Sprachsteuerung-Kachel */
+        .voice-card {
+            background-color: var(--card);
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .voice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .voice-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .voice-sub {
+            font-size: 0.88rem;
+            color: var(--muted);
+            margin: 2px 0 0 0;
+        }
+        .help-audio-btn {
+            background-color: #eff6ff;
+            border: 1px solid #93c5fd;
+            color: #1d4ed8;
+            padding: 7px 12px;
+            font-size: 0.85rem;
+            border-radius: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .help-audio-btn:hover {
+            background-color: #dbeafe;
+        }
+
         /* Recruiter / Büro-Demo Box */
         .demo-box {
             background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
@@ -153,7 +197,7 @@
             margin-bottom: 14px;
         }
         .demo-title {
-            font-size: 0.85rem;
+            font-size: 0.88rem;
             font-weight: 700;
             color: #166534;
             margin-bottom: 8px;
@@ -193,7 +237,6 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-bottom: 14px;
         }
         button, .pdf-link-btn, .nav-btn {
             padding: 12px 14px;
@@ -225,12 +268,23 @@
             background-color: var(--primary);
             color: #ffffff;
             border-color: var(--primary);
+            font-size: 1.02rem;
+            padding: 14px;
         }
         #startBtn:hover:not(:disabled) {
             background-color: var(--primary-dark);
         }
         #startBtn.recording {
             animation: pulse 1.2s infinite;
+        }
+        #stopBtn {
+            font-size: 1.02rem;
+            padding: 14px;
+        }
+        #stopBtn:not(:disabled) {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
         }
         #stopSpeakBtn {
             border-color: #fca5a5;
@@ -246,6 +300,19 @@
             100% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0); }
         }
 
+        /* Live-Hinweis-Banner während der Aufnahme */
+        .live-guide-banner {
+            display: none;
+            margin-top: 12px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-left: 5px solid var(--primary);
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: #7f1d1d;
+            font-size: 0.95rem;
+        }
+
         .status-bar {
             display: flex;
             align-items: center;
@@ -256,8 +323,8 @@
             border: 1px solid var(--border);
             margin-bottom: 14px;
             font-size: 0.95rem;
-            font-weight: 500;
-            color: var(--muted);
+            font-weight: 600;
+            color: var(--text);
         }
         .spinner {
             width: 22px;
@@ -462,11 +529,10 @@
         <div class="info-card guide">
             <h3>🧭 So bedienst du diese Seite (einfach erklärt):</h3>
             <p>
-                <strong>Dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof.</strong><br>
-                Du musst nicht selbst in 150 Seiten PDF-Fahrplan suchen – die KI findet deine Züge in Sekunden.<br>
-                1. Tippe auf <strong>„🎙️ Aufnahme starten“</strong> (oder nutze im Büro ohne Mikrofon den <strong>Demo-Button</strong>).<br>
-                2. Tippe auf <strong>„⏹️ Stopp & Senden“</strong> und warte kurz auf den Ladekreis.<br>
-                3. Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>laut vorgelesen</strong> und der Fahrplan springt automatisch auf die passende Seite.
+                <strong>Dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof – ganz ohne Suchen in 150 Seiten PDF.</strong><br>
+                <strong>1.</strong> Tippe auf den roten Button <strong>„🎙️ Aufnahme starten“</strong> und stelle deine Frage (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em>).<br>
+                <strong>2.</strong> Tippe danach auf <strong>„⏹️ Stopp & Senden“</strong>.<br>
+                <strong>3.</strong> Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>automatisch mit Ton vorgelesen</strong> und rechts erscheint sofort die richtige Fahrplan-Seite.
             </p>
         </div>
 
@@ -482,6 +548,28 @@
 
     <div class="main-layout">
         <div>
+            <!-- Haupt-Sprachsteuerung mit Audio-Hilfe -->
+            <div class="voice-card">
+                <div class="voice-header">
+                    <div>
+                        <div class="voice-title">🎤 Sprach-Assistent (mit Ton-Ausgabe)</div>
+                        <p class="voice-sub"><strong>Einfach fragen – die Antwort wird dir laut vorgelesen.</strong></p>
+                    </div>
+                    <button id="helpAudioBtn" class="help-audio-btn" type="button">🔊 Bedienung anhören</button>
+                </div>
+
+                <div class="controls">
+                    <button id="startBtn">🎙️ Aufnahme starten</button>
+                    <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
+                    <button id="speakBtn" disabled>🔊 Antwort vorlesen</button>
+                    <button id="stopSpeakBtn" disabled>🔇 Vorlesen stoppen</button>
+                </div>
+
+                <div id="liveGuideBanner" class="live-guide-banner">
+                    <strong>🔴 Mikrofon ist aktiv! Sprich jetzt deine Frage (z. B. „Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“) und klicke danach auf „⏹️ Stopp & Senden“.</strong>
+                </div>
+            </div>
+
             <!-- Schnell-Demo für Recruiter / Büro ohne Mikrofon -->
             <div class="demo-box">
                 <div class="demo-title">⚡ Im Büro ohne Mikrofon? Demo-Frage per Klick testen (lautlos):</div>
@@ -491,16 +579,9 @@
                 </div>
             </div>
 
-            <div class="controls">
-                <button id="startBtn">🎙️ Aufnahme starten</button>
-                <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
-                <button id="speakBtn" disabled>🔊 Nochmal vorlesen</button>
-                <button id="stopSpeakBtn" disabled>🔇 Vorlesen stoppen</button>
-            </div>
-
             <div class="status-bar">
                 <div id="loader" class="spinner"></div>
-                <div id="status">Status: Bereit für deine Frage.</div>
+                <div id="status">Status: Bereit – tippe auf „🎙️ Aufnahme starten“ oder wähle eine Demo-Frage.</div>
             </div>
 
             <div id="questionBox" class="box" style="display: none;">
@@ -558,6 +639,8 @@
         const stopBtn = document.getElementById("stopBtn");
         const speakBtn = document.getElementById("speakBtn");
         const stopSpeakBtn = document.getElementById("stopSpeakBtn");
+        const helpAudioBtn = document.getElementById("helpAudioBtn");
+        const liveGuideBanner = document.getElementById("liveGuideBanner");
         const demoHeilbronnBtn = document.getElementById("demoHeilbronnBtn");
         const demoMuenchenBtn = document.getElementById("demoMuenchenBtn");
 
@@ -646,26 +729,37 @@
             stopSpeakBtn.disabled = true;
         }
 
-        function speakText(text) {
-            if (!("speechSynthesis" in window) || !text) return;
+        function speakText(text, onEndCallback) {
+            if (!("speechSynthesis" in window) || !text) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = "de-DE";
-            utterance.rate = 1.0;
+            utterance.rate = 1.02;
 
             utterance.onstart = () => {
                 stopSpeakBtn.disabled = false;
             };
             utterance.onend = () => {
                 stopSpeakBtn.disabled = true;
+                if (onEndCallback) onEndCallback();
             };
             utterance.onerror = () => {
                 stopSpeakBtn.disabled = true;
+                if (onEndCallback) onEndCallback();
             };
 
             stopSpeakBtn.disabled = false;
             window.speechSynthesis.speak(utterance);
         }
+
+        // Erklärt dem Benutzer die Bedienung per Ton
+        helpAudioBtn.addEventListener("click", () => {
+            const anleitung = "Willkommen bei der Sprach-Fahrplanauskunft für Stuttgart Hauptbahnhof. So einfach geht es: Drücke auf den roten Knopf Aufnahme starten, stelle deine Frage, zum Beispiel: Wann fährt ein Zug nach Heilbronn ab 9 Uhr? Danach drückst du auf Stopp und Senden. Die passenden Züge werden dir sofort angezeigt, laut vorgelesen und im Fahrplan rechts aufgeschlagen.";
+            speakText(anleitung);
+        });
 
         speakBtn.addEventListener("click", () => {
             speakText(answerEdit.value);
@@ -677,6 +771,7 @@
 
         function resetUI() {
             stopSpeaking();
+            liveGuideBanner.style.display = "none";
             questionBox.style.display = "none";
             questionText.innerText = "";
             answerBox.style.display = "none";
@@ -705,7 +800,7 @@
                 const data = await response.json();
 
                 loader.style.display = "none";
-                statusDiv.innerText = "Status: Fertig (Lautlos-Modus – für Sprachausgabe 'Nochmal vorlesen' klicken)";
+                statusDiv.innerText = "Status: Fertig (für Sprachausgabe auf „🔊 Antwort vorlesen“ klicken)";
                 questionBox.style.display = "block";
                 questionText.innerText = data.text || frageText;
 
@@ -733,30 +828,44 @@
             runDemoQuery("Wann fährt ein Zug nach München ab 11 Uhr?");
         });
 
+        // Startet die Aufnahme erst NACH der kurzen Ton-Ansage, damit die Ansage nicht mit aufgenommen wird
+        function startMicrophoneCapture() {
+            audioData = new Array();
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            audioInput = audioContext.createMediaStreamSource(mediaStream);
+            processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+            processor.onaudioprocess = (e) => {
+                const channelData = e.inputBuffer.getChannelData(0);
+                audioData.push(new Float32Array(channelData));
+            };
+
+            audioInput.connect(processor);
+            processor.connect(audioContext.destination);
+
+            startBtn.disabled = true;
+            startBtn.classList.add("recording");
+            stopBtn.disabled = false;
+            loader.style.display = "none";
+            liveGuideBanner.style.display = "block";
+            statusDiv.innerText = "Status: 🎙️ Aufnahme läuft! Bitte sprich jetzt deine Frage.";
+        }
+
         startBtn.addEventListener("click", async () => {
             resetUI();
-            audioData = new Array();
 
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                audioInput = audioContext.createMediaStreamSource(mediaStream);
-                processor = audioContext.createScriptProcessor(4096, 1, 1);
-
-                processor.onaudioprocess = (e) => {
-                    const channelData = e.inputBuffer.getChannelData(0);
-                    audioData.push(new Float32Array(channelData));
-                };
-
-                audioInput.connect(processor);
-                processor.connect(audioContext.destination);
-
                 startBtn.disabled = true;
-                startBtn.classList.add("recording");
-                stopBtn.disabled = false;
-                loader.style.display = "none";
-                statusDiv.innerText = "Status: Aufnahme läuft... Bitte jetzt sprechen.";
+                liveGuideBanner.style.display = "block";
+                statusDiv.innerText = "Status: 🔊 Kurzer Hinweis – bitte nach dem Ton sprechen...";
+
+                // Kurze, freundliche Ton-Erklärung beim Starten der Aufnahme
+                speakText("Bitte sprich jetzt deine Frage. Drücke danach auf Stopp und Senden.", () => {
+                    startMicrophoneCapture();
+                });
             } catch (err) {
+                liveGuideBanner.style.display = "none";
                 statusDiv.innerText = "Fehler: Mikrofonzugriff verweigert (" + err.message + ")";
             }
         });
@@ -769,12 +878,12 @@
             loader.style.display = "block";
             statusDiv.innerText = "Status: Bitte warten – Sprache wird erkannt und sbahn.pdf wird durchsucht...";
 
-            processor.disconnect();
-            audioInput.disconnect();
-            mediaStream.getTracks().forEach(track => track.stop());
+            if (processor) processor.disconnect();
+            if (audioInput) audioInput.disconnect();
+            if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
 
-            const sampleRate = audioContext.sampleRate;
-            await audioContext.close();
+            const sampleRate = audioContext ? audioContext.sampleRate : 44100;
+            if (audioContext) await audioContext.close();
 
             const wavBlob = encodeWAV(audioData, sampleRate);
             const formData = new FormData();
@@ -788,7 +897,7 @@
                 const data = await response.json();
 
                 loader.style.display = "none";
-                statusDiv.innerText = "Status: Fertig";
+                statusDiv.innerText = "Status: Fertig – Antwort wird vorgelesen.";
                 questionBox.style.display = "block";
                 questionText.innerText = data.text || "Keine Sprache erkannt.";
 
