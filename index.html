@@ -112,6 +112,100 @@
       padding: 10px;
     }
     canvas { display: block; margin: 0 auto; }
+
+    /* Entwickler- & Produktprofil-Karte (isoliertes Styling) */
+    .dev-profile-wrapper {
+      max-width: 1300px;
+      margin: 24px auto 0 auto;
+    }
+    .dev-card {
+      background: #182032;
+      color: #f1f5f9;
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+      border: 1px solid #29354d;
+    }
+    .dev-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 1.55rem;
+      color: #ffffff;
+    }
+    .dev-subtitle {
+      color: #60a5fa;
+      font-weight: 600;
+      font-size: 0.98rem;
+      margin: 0 0 14px 0;
+    }
+    .dev-contact-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .dev-contact-pill {
+      background: #232f46;
+      border: 1px solid #334363;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dev-contact-pill:hover {
+      background: #2d3c59;
+    }
+    .dev-summary {
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin: 0 0 18px 0;
+    }
+    .dev-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .dev-skill-tag {
+      background: #1e293b;
+      border: 1px solid #3b4d6b;
+      color: #93c5fd;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .dev-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #064e3b;
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .dev-offer-box {
+      background: #131a29;
+      border: 1px solid #2b3852;
+      border-left: 4px solid #60a5fa;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    .dev-offer-box strong {
+      color: #93c5fd;
+    }
   </style>
 </head>
 <body>
@@ -168,6 +262,52 @@
       </div>
       <div id="pdf-canvas-wrapper">
         <canvas id="pdfCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entwickler- & Produktprofil -->
+  <div class="dev-profile-wrapper">
+    <div class="dev-card">
+      <h2>Ivica Anic</h2>
+      <p class="dev-subtitle">Softwareentwickler &amp; KI-Spezialist &bull; 25 Jahre Software-Ingenieur &bull; 3 Jahre KI-Entwickler</p>
+
+      <div class="dev-contact-row">
+        <a class="dev-contact-pill" href="tel:+4915235862002">📱 Handy: +4915235862002</a>
+        <a class="dev-contact-pill" href="mailto:delfa.anic@gmail.com">✉️ delfa.anic@gmail.com</a>
+      </div>
+
+      <p class="dev-summary">
+        <strong>Kurzprofil:</strong> Erfahrener IT-Spezialist und Software-Architekt mit über 20 Jahren Praxiserfahrung in der Full-Stack-Entwicklung, Systemintegration und Qualitätssicherung unternehmenskritischer IT-Systeme. Spezialisiert auf die nahtlose Integration von KI-Sprachassistenten in bestehende Unternehmenslandschaften, skalierbare Backend- und Datenarchitekturen, automatisierte Qualitätssicherung sowie stabile Cloud-Infrastrukturen und Systemadministration.
+      </p>
+
+      <div class="dev-skills">
+        <span class="dev-skill-tag">Google Gemini AI &amp; Sprachassistenten</span>
+        <span class="dev-skill-tag">Python</span>
+        <span class="dev-skill-tag">C / C++</span>
+        <span class="dev-skill-tag">Java (Spring Boot, Quarkus)</span>
+        <span class="dev-skill-tag">.NET / C#</span>
+        <span class="dev-skill-tag">Angular &amp; React</span>
+        <span class="dev-skill-tag">Automatisierte Tests, Swagger &amp; Postman</span>
+        <span class="dev-skill-tag">Big Data &amp; Snowflake</span>
+        <span class="dev-skill-tag">Apache Kafka &amp; MQTT</span>
+        <span class="dev-skill-tag">Informatica ETL &amp; SSIS</span>
+        <span class="dev-skill-tag">SQL Server &amp; Stored Procedures</span>
+        <span class="dev-skill-tag">Oracle PL/SQL</span>
+        <span class="dev-skill-tag">PostgreSQL</span>
+        <span class="dev-skill-tag">Linux-Administration &amp; Troubleshooting</span>
+        <span class="dev-skill-tag">Windows, Active Directory &amp; DHCP</span>
+        <span class="dev-skill-tag">AWS, Azure, Kubernetes &amp; Docker</span>
+        <span class="dev-skill-tag">Terraform</span>
+        <span class="dev-skill-tag">CI/CD-Pipelines (Jenkins &amp; GitHub Actions)</span>
+      </div>
+
+      <div>
+        <span class="dev-status-badge">✅ Verfügbar ab sofort: Festanstellung oder Freelancer</span>
+      </div>
+
+      <div class="dev-offer-box">
+        🚀 <strong>Produktangebot:</strong> Google Gemini Sprachassistent &amp; KI-Dokumenten-Assistent – Integration und Anpassung in bestehende IT-Landschaften für automatisierten 24/7-Support
       </div>
     </div>
   </div>
