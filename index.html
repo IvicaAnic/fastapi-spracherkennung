@@ -1,965 +1,317 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stuttgart Hbf – KI-Sprach-Fahrplanauskunft | Ivica Anic</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <style>
-        :root {
-            --primary: #ec0016;
-            --primary-dark: #c50012;
-            --dark: #1e293b;
-            --bg: #f1f5f9;
-            --card: #ffffff;
-            --border: #e2e8f0;
-            --text: #0f172a;
-            --muted: #475569;
-            --accent-blue: #eff6ff;
-            --accent-blue-border: #3b82f6;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 18px 16px 40px;
-            background-color: var(--bg);
-            color: var(--text);
-            line-height: 1.55;
-        }
-
-        .dev-banner {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 18px 22px;
-            margin-bottom: 18px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-        }
-        .dev-info h2 {
-            margin: 0 0 4px 0;
-            font-size: 1.25rem;
-            letter-spacing: 0.01em;
-        }
-        .dev-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 6px;
-        }
-        .dev-tag {
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-        .dev-contact {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            font-size: 0.92rem;
-        }
-        .dev-contact a {
-            color: #93c5fd;
-            text-decoration: none;
-            font-weight: 500;
-        }
-        .dev-contact a:hover {
-            text-decoration: underline;
-        }
-
-        .app-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        .db-badge {
-            background-color: var(--primary);
-            color: #ffffff;
-            font-weight: 800;
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 1.1rem;
-            letter-spacing: 0.04em;
-        }
-        h1 {
-            font-size: clamp(1.3rem, 3vw, 1.75rem);
-            margin: 0;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1.1fr 0.9fr;
-            gap: 16px;
-            margin-bottom: 22px;
-        }
-        .info-card {
-            background-color: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px 20px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-        }
-        .info-card.guide {
-            background-color: var(--accent-blue);
-            border-left: 5px solid var(--accent-blue-border);
-        }
-        .info-card.tech {
-            background-color: #f8fafc;
-            border-left: 5px solid #0f172a;
-        }
-        .info-card h3 {
-            margin: 0 0 8px 0;
-            font-size: 1.02rem;
-            color: var(--text);
-        }
-        .info-card p, .info-card ul {
-            margin: 0;
-            font-size: 0.92rem;
-            color: #1e293b;
-        }
-        .info-card ul {
-            padding-left: 18px;
-            margin-top: 6px;
-        }
-        .info-card li {
-            margin-bottom: 4px;
-        }
-
-        .main-layout {
-            display: grid;
-            grid-template-columns: 1.05fr 1.15fr;
-            gap: 22px;
-            align-items: start;
-        }
-
-        /* Intuitive Sprachsteuerung-Kachel */
-        .voice-card {
-            background-color: var(--card);
-            border: 2px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 14px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-        }
-        .voice-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .voice-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--text);
-        }
-        .voice-sub {
-            font-size: 0.88rem;
-            color: var(--muted);
-            margin: 2px 0 0 0;
-        }
-        .help-audio-btn {
-            background-color: #eff6ff;
-            border: 1px solid #93c5fd;
-            color: #1d4ed8;
-            padding: 7px 12px;
-            font-size: 0.85rem;
-            border-radius: 20px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .help-audio-btn:hover {
-            background-color: #dbeafe;
-        }
-
-        /* Recruiter / Büro-Demo Box */
-        .demo-box {
-            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-            border: 1px solid #86efac;
-            border-radius: 12px;
-            padding: 14px 16px;
-            margin-bottom: 14px;
-        }
-        .demo-title {
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: #166534;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .demo-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .demo-btn {
-            background-color: #15803d;
-            color: #ffffff;
-            border: none;
-            padding: 10px 14px;
-            font-size: 0.92rem;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-        .demo-btn:hover:not(:disabled) {
-            background-color: #166534;
-        }
-        .demo-btn.secondary {
-            background-color: #ffffff;
-            color: #166534;
-            border: 1px solid #86efac;
-        }
-        .demo-btn.secondary:hover:not(:disabled) {
-            background-color: #f0fdf4;
-        }
-
-        .controls {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        button, .pdf-link-btn, .nav-btn {
-            padding: 12px 14px;
-            font-size: 0.96rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            cursor: pointer;
-            background-color: #ffffff;
-            font-weight: 600;
-            text-decoration: none;
-            color: var(--text);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            transition: all 0.18s ease;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-        }
-        button:hover:not(:disabled), .pdf-link-btn:hover, .nav-btn:hover:not(:disabled) {
-            background-color: #f8fafc;
-            transform: translateY(-1px);
-        }
-        button:disabled, .nav-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-            transform: none;
-        }
-        #startBtn {
-            background-color: var(--primary);
-            color: #ffffff;
-            border-color: var(--primary);
-            font-size: 1.02rem;
-            padding: 14px;
-        }
-        #startBtn:hover:not(:disabled) {
-            background-color: var(--primary-dark);
-        }
-        #startBtn.recording {
-            animation: pulse 1.2s infinite;
-        }
-        #stopBtn {
-            font-size: 1.02rem;
-            padding: 14px;
-        }
-        #stopBtn:not(:disabled) {
-            background-color: #0f172a;
-            color: #ffffff;
-            border-color: #0f172a;
-        }
-        #stopSpeakBtn {
-            border-color: #fca5a5;
-            color: #b91c1c;
-            background-color: #fef2f2;
-        }
-        #stopSpeakBtn:hover:not(:disabled) {
-            background-color: #fee2e2;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0.5); }
-            70% { box-shadow: 0 0 0 10px rgba(236, 0, 22, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(236, 0, 22, 0); }
-        }
-
-        /* Live-Hinweis-Banner während der Aufnahme */
-        .live-guide-banner {
-            display: none;
-            margin-top: 12px;
-            background-color: #fef2f2;
-            border: 1px solid #fecaca;
-            border-left: 5px solid var(--primary);
-            border-radius: 8px;
-            padding: 12px 14px;
-            color: #7f1d1d;
-            font-size: 0.95rem;
-        }
-
-        .status-bar {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: var(--card);
-            padding: 13px 16px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            margin-bottom: 14px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--text);
-        }
-        .spinner {
-            width: 22px;
-            height: 22px;
-            border: 3px solid #e2e8f0;
-            border-top: 3px solid var(--primary);
-            border-radius: 50%;
-            animation: spin 0.85s linear infinite;
-            display: none;
-            flex-shrink: 0;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .box {
-            background-color: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px 18px;
-            margin-bottom: 14px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-        }
-        .label {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            margin-bottom: 10px;
-            font-weight: 700;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .badge {
-            background-color: #dcfce7;
-            color: #166534;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.78rem;
-            text-transform: none;
-            font-weight: 600;
-        }
-        #questionText {
-            font-size: 1.05rem;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        textarea#answerEdit {
-            width: 100%;
-            min-height: 260px;
-            font-family: inherit;
-            font-size: 1.04rem;
-            line-height: 1.65;
-            padding: 14px 16px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            resize: vertical;
-            color: var(--text);
-            background-color: #f8fafc;
-        }
-        textarea#answerEdit:focus {
-            outline: none;
-            border-color: var(--accent-blue-border);
-            background-color: #ffffff;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-        }
-
-        .pdf-panel {
-            background-color: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-        }
-        .pdf-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 10px;
-            font-weight: 700;
-            font-size: 0.98rem;
-        }
-        .pdf-toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 10px;
-            background: #f8fafc;
-            padding: 8px 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-        .nav-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .nav-btn {
-            padding: 6px 11px;
-            font-size: 0.85rem;
-            border-radius: 6px;
-        }
-        .pdf-link-btn {
-            padding: 6px 11px;
-            font-size: 0.85rem;
-            background-color: #eff6ff;
-            border-color: #bfdbfe;
-            color: #1d4ed8;
-            border-radius: 6px;
-        }
-        #pdfCanvasWrapper {
-            width: 100%;
-            max-height: 680px;
-            overflow: auto;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #cbd5e1;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            padding: 8px;
-        }
-        #pdfCanvas {
-            max-width: 100%;
-            height: auto;
-            background: #ffffff;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-            display: block;
-        }
-        #pdfLoadingMsg {
-            padding: 40px 16px;
-            color: #334155;
-            font-weight: 600;
-            text-align: center;
-        }
-
-        @media (max-width: 950px) {
-            .info-grid, .main-layout {
-                grid-template-columns: 1fr;
-            }
-            #pdfCanvasWrapper {
-                max-height: 540px;
-            }
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 12px 12px 30px;
-            }
-            .dev-banner {
-                padding: 14px 16px;
-            }
-            .controls {
-                grid-template-columns: 1fr;
-            }
-            .controls button, .demo-btn {
-                width: 100%;
-                padding: 13px;
-            }
-            textarea#answerEdit {
-                min-height: 290px;
-                font-size: 1rem;
-            }
-            #pdfCanvasWrapper {
-                max-height: 460px;
-                padding: 4px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stuttgart Hbf – KI-Sprach-Fahrplanauskunft</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --db-red: #ec0016;
+      --db-dark: #282d37;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--db-dark);
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+    .badge { background: var(--db-red); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 0.85rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-rec { background: var(--db-red); color: #fff; }
+    .btn-stop { background: #282d37; color: #fff; }
+    .btn-tts { background: #e2e8f0; color: #1e293b; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+    .btn-demo { background: #eef2ff; color: #1e40af; border: 1px solid #c7d2fe; font-size: 0.85rem; }
+    .status {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border-left: 4px solid #94a3b8;
+      margin-bottom: 15px;
+      font-size: 0.9rem;
+    }
+    .status.recording { border-left-color: var(--db-red); background: #fef2f2; font-weight: 600; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .pdf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .zoom-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-width: 46px;
+      text-align: center;
+      display: inline-block;
+    }
+    #pdf-canvas-wrapper {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 75vh;
+      background: #525659;
+      text-align: center;
+      padding: 10px;
+    }
+    canvas { display: block; margin: 0 auto; }
+  </style>
 </head>
 <body>
+  <div class="container">
+    <div class="card">
+      <h1><span class="badge">DB • KI</span> Stuttgart Hbf – Sprach-Fahrplanauskunft</h1>
+      <p>Stelle deine Frage per Mikrofon (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em> oder <em>„Morgen nachmittags nach Tübingen“</em>).</p>
 
-    <div class="dev-banner">
-        <div class="dev-info">
-            <h2>👨‍💻 Ivica Anic</h2>
-            <div class="dev-tags">
-                <span class="dev-tag">25 Jahre Praxiserfahrung als Software-Ingenieur</span>
-                <span class="dev-tag">3 Jahre Erfahrung als KI-Entwickler</span>
-            </div>
+      <div class="controls">
+        <button id="btnStart" class="btn-rec">🎙 Aufnahme starten</button>
+        <button id="btnStop" class="btn-stop" disabled>⏹ Stopp & Senden</button>
+        <button id="btnSpeak" class="btn-tts">🔊 Antwort vorlesen</button>
+        <button id="btnMute" class="btn-tts">🔇 Stopp Ton</button>
+      </div>
+
+      <div id="statusBox" class="status">Status: Bereit – tippe auf „🎙 Aufnahme starten“ oder wähle eine Demo-Frage.</div>
+
+      <div style="margin-bottom: 15px;">
+        <strong>⚡ Demo-Fragen (ohne Mikrofon):</strong>
+        <div class="controls">
+          <button class="btn-demo" onclick="sendDemo('Wann fährt ein Zug nach Heilbronn ab 9 Uhr?')">🚆 Heilbronn ab 9 Uhr</button>
+          <button class="btn-demo" onclick="sendDemo('Welche Züge fahren nach München ab 11 Uhr?')">🚆 München ab 11 Uhr</button>
+          <button class="btn-demo" onclick="sendDemo('Morgen nachmittags nach Tübingen')">🚆 Morgen nachmittags Tübingen</button>
         </div>
-        <div class="dev-contact">
-            <span>📧 E-Mail: <a href="mailto:delfa.anic@gmail.com">delfa.anic@gmail.com</a></span>
-            <span>📱 Handy: <a href="tel:+4915235862002">+49 152 35862002</a></span>
-        </div>
+      </div>
+
+      <label><strong>Deine erkannte Frage:</strong></label>
+      <textarea id="questionBox" rows="2" placeholder="Hier erscheint deine gesprochene Frage..."></textarea>
+
+      <div style="margin-top: 15px;">
+        <label><strong>Fahrplanauskunft:</strong></label>
+        <textarea id="answerBox" rows="10" placeholder="Hier erscheint die Antwort der KI..."></textarea>
+      </div>
     </div>
 
-    <div class="app-header">
-        <span class="db-badge">DB • KI</span>
-        <h1>Stuttgart Hbf – Sprach-Fahrplanauskunft</h1>
+    <div class="card">
+      <div class="pdf-toolbar">
+        <strong>📄 Seite <span id="pageNum">1</span> / <span id="pageCount">150</span></strong>
+        <div class="toolbar-group">
+          <button class="btn-tts btn-sm" onclick="changeZoom(-0.25)" title="Verkleinern">➖</button>
+          <span id="zoomLevel" class="zoom-label">100%</span>
+          <button class="btn-tts btn-sm" onclick="changeZoom(0.25)" title="Vergrößern">➕</button>
+          <button class="btn-tts btn-sm" onclick="resetZoom()" title="Zoom zurücksetzen">↺</button>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn-tts btn-sm" onclick="changePage(-1)">◀ Zurück</button>
+          <button class="btn-tts btn-sm" onclick="changePage(1)">Weiter ▶</button>
+          <a href="/sbahn.pdf" target="_blank" style="margin-left: 6px; font-size: 0.85rem;">↗ PDF</a>
+        </div>
+      </div>
+      <div id="pdf-canvas-wrapper">
+        <canvas id="pdfCanvas"></canvas>
+      </div>
     </div>
+  </div>
 
-    <div class="info-grid">
-        <div class="info-card guide">
-            <h3>🧭 So bedienst du diese Seite (einfach erklärt):</h3>
-            <p>
-                <strong>Dein sprechender Fahrplan für den Stuttgarter Hauptbahnhof – ganz ohne Suchen in 150 Seiten PDF.</strong><br>
-                <strong>1.</strong> Tippe auf den roten Button <strong>„🎙️ Aufnahme starten“</strong> und stelle deine Frage (z. B. <em>„Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“</em>).<br>
-                <strong>2.</strong> Tippe danach auf <strong>„⏹️ Stopp & Senden“</strong>.<br>
-                <strong>3.</strong> Die Antwort wird <strong>übersichtlich angezeigt</strong>, <strong>automatisch mit Ton vorgelesen</strong> und rechts erscheint sofort die richtige Fahrplan-Seite.
-            </p>
-        </div>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    let pdfDoc = null, currentPage = 1, currentScale = 1.25;
+    const BASE_SCALE = 1.25;
+    const canvas = document.getElementById('pdfCanvas');
+    const ctx = canvas.getContext('2d');
 
-        <div class="info-card tech">
-            <h3>⚙️ So arbeitet das Backend (Python FastAPI + Google Gemini API):</h3>
-            <ul>
-                <li><strong>FastAPI (Python-Backend):</strong> Nimmt deine Sprachaufnahme (<code>/transcribe</code>) oder Demo-Anfrage (<code>/ask-text</code>) entgegen und filtert relevante Seiten aus <code>fahrplan.json</code> vor.</li>
-                <li><strong>Google Gemini API:</strong> Analysiert deine Frage zusammen mit dem gefilterten Stuttgarter Abfahrtsplan (inklusive Zwischenhalten, Wochentagen und Gültigkeitszeiträumen).</li>
-                <li><strong>Strukturierte Antwort & Live-PDF.js:</strong> Gemini liefert die Züge sauber gegliedert plus die exakte PDF-Seitenzahl zurück, sodass Sprachausgabe und PDF.js-Canvas synchron aktualisiert werden.</li>
-            </ul>
-        </div>
-    </div>
+    pdfjsLib.getDocument('/sbahn.pdf').promise.then(doc => {
+      pdfDoc = doc;
+      document.getElementById('pageCount').textContent = doc.numPages;
+      renderPage(currentPage);
+    }).catch(() => {
+      document.getElementById('statusBox').textContent = 'Hinweis: sbahn.pdf konnte nicht geladen werden.';
+    });
 
-    <div class="main-layout">
-        <div>
-            <!-- Haupt-Sprachsteuerung mit Audio-Hilfe -->
-            <div class="voice-card">
-                <div class="voice-header">
-                    <div>
-                        <div class="voice-title">🎤 Sprach-Assistent (mit Ton-Ausgabe)</div>
-                        <p class="voice-sub"><strong>Einfach fragen – die Antwort wird dir laut vorgelesen.</strong></p>
-                    </div>
-                    <button id="helpAudioBtn" class="help-audio-btn" type="button">🔊 Bedienung anhören</button>
-                </div>
+    function renderPage(num) {
+      if (!pdfDoc) return;
+      currentPage = Math.max(1, Math.min(num, pdfDoc.numPages));
+      document.getElementById('pageNum').textContent = currentPage;
+      document.getElementById('zoomLevel').textContent = Math.round((currentScale / BASE_SCALE) * 100) + '%';
 
-                <div class="controls">
-                    <button id="startBtn">🎙️ Aufnahme starten</button>
-                    <button id="stopBtn" disabled>⏹️ Stopp & Senden</button>
-                    <button id="speakBtn" disabled>🔊 Antwort vorlesen</button>
-                    <button id="stopSpeakBtn" disabled>🔇 Vorlesen stoppen</button>
-                </div>
+      pdfDoc.getPage(currentPage).then(page => {
+        const viewport = page.getViewport({ scale: currentScale });
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        page.render({ canvasContext: ctx, viewport: viewport });
+      });
+    }
 
-                <div id="liveGuideBanner" class="live-guide-banner">
-                    <strong>🔴 Mikrofon ist aktiv! Sprich jetzt deine Frage (z. B. „Wann fährt ein Zug nach Heilbronn ab 9 Uhr?“) und klicke danach auf „⏹️ Stopp & Senden“.</strong>
-                </div>
-            </div>
+    function changePage(delta) {
+      renderPage(currentPage + delta);
+    }
 
-            <!-- Schnell-Demo für Recruiter / Büro ohne Mikrofon -->
-            <div class="demo-box">
-                <div class="demo-title">⚡ Im Büro ohne Mikrofon? Demo-Frage per Klick testen (lautlos):</div>
-                <div class="demo-actions">
-                    <button id="demoHeilbronnBtn" class="demo-btn">🚆 Demo: „Zug nach Heilbronn ab 9 Uhr“</button>
-                    <button id="demoMuenchenBtn" class="demo-btn secondary">🚆 Demo: „Zug nach München ab 11 Uhr“</button>
-                </div>
-            </div>
+    function changeZoom(delta) {
+      currentScale = Math.max(0.5, Math.min(3.5, currentScale + delta));
+      renderPage(currentPage);
+    }
 
-            <div class="status-bar">
-                <div id="loader" class="spinner"></div>
-                <div id="status">Status: Bereit – tippe auf „🎙️ Aufnahme starten“ oder wähle eine Demo-Frage.</div>
-            </div>
+    function resetZoom() {
+      currentScale = BASE_SCALE;
+      renderPage(currentPage);
+    }
 
-            <div id="questionBox" class="box" style="display: none;">
-                <div class="label">Deine erkannte Frage</div>
-                <div id="questionText"></div>
-            </div>
+    function speakText(text) {
+      window.speechSynthesis.cancel();
+      if (!text) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'de-DE';
+      window.speechSynthesis.speak(utter);
+    }
 
-            <div id="answerBox" class="box" style="display: none;">
-                <div class="label">
-                    <span>Fahrplanauskunft (übersichtlich & bearbeitbar)</span>
-                    <span id="sourceBadge" class="badge">✓ Aus sbahn.pdf ausgelesen</span>
-                </div>
-                <textarea id="answerEdit" placeholder="Hier erscheint die strukturierte Antwort..."></textarea>
-            </div>
-        </div>
+    document.getElementById('btnSpeak').onclick = () => speakText(document.getElementById('answerBox').value);
+    document.getElementById('btnMute').onclick = () => window.speechSynthesis.cancel();
 
-        <div class="pdf-panel">
-            <div class="pdf-header">
-                <span>📄 Original-Fahrplan (<span id="pdfPageInfo" style="color: #2563eb;">Seite 1</span>)</span>
-                <a id="openPdfLink" class="pdf-link-btn" href="/sbahn.pdf#page=1" target="_blank">↗ PDF extern öffnen</a>
-            </div>
-            <div class="pdf-toolbar">
-                <div class="nav-group">
-                    <button id="prevPageBtn" class="nav-btn" disabled>◀ Zurück</button>
-                    <span id="pageIndicator" style="font-size: 0.88rem; font-weight: 600; padding: 0 6px;">1 / 150</span>
-                    <button id="nextPageBtn" class="nav-btn" disabled>Weiter ▶</button>
-                </div>
-                <div class="nav-group">
-                    <button id="zoomOutBtn" class="nav-btn" title="Verkleinern">➖</button>
-                    <button id="zoomInBtn" class="nav-btn" title="Vergrößern">➕</button>
-                </div>
-            </div>
-            <div id="pdfCanvasWrapper">
-                <div id="pdfLoadingMsg">Lade Fahrplan-Vorschau...</div>
-                <canvas id="pdfCanvas" style="display: none;"></canvas>
-            </div>
-        </div>
-    </div>
+    async function sendDemo(frage) {
+      const status = document.getElementById('statusBox');
+      status.className = 'status';
+      status.textContent = '⏳ Suche im Fahrplan...';
+      document.getElementById('questionBox').value = frage;
 
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const res = await fetch('/ask-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frage })
+      });
+      const data = await res.json();
+      verarbeiteAntwort(data, false);
+    }
 
-        let pdfDoc = null;
-        let currentPage = 1;
-        let currentScale = 1.4;
-        let renderTask = null;
+    function verarbeiteAntwort(data, autoSpeak) {
+      const status = document.getElementById('statusBox');
+      status.className = 'status';
+      document.getElementById('questionBox').value = data.text || '';
+      document.getElementById('answerBox').value = data.answer || '';
+      if (data.page) renderPage(data.page);
+      status.textContent = data.status === 'ok' ? '✅ Fertig!' : '⚠️ ' + data.text;
+      if (autoSpeak && data.answer) speakText(data.answer);
+    }
 
-        let audioContext;
-        let mediaStream;
-        let processor;
-        let audioInput;
-        let audioData = new Array();
+    let audioCtx, mediaStream, processor, audioChunks = [];
 
-        const startBtn = document.getElementById("startBtn");
-        const stopBtn = document.getElementById("stopBtn");
-        const speakBtn = document.getElementById("speakBtn");
-        const stopSpeakBtn = document.getElementById("stopSpeakBtn");
-        const helpAudioBtn = document.getElementById("helpAudioBtn");
-        const liveGuideBanner = document.getElementById("liveGuideBanner");
-        const demoHeilbronnBtn = document.getElementById("demoHeilbronnBtn");
-        const demoMuenchenBtn = document.getElementById("demoMuenchenBtn");
+    document.getElementById('btnStart').onclick = async () => {
+      window.speechSynthesis.cancel();
+      audioChunks = [];
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      const source = audioCtx.createMediaStreamSource(mediaStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
 
-        const statusDiv = document.getElementById("status");
-        const loader = document.getElementById("loader");
-        const questionBox = document.getElementById("questionBox");
-        const questionText = document.getElementById("questionText");
-        const answerBox = document.getElementById("answerBox");
-        const answerEdit = document.getElementById("answerEdit");
-        const sourceBadge = document.getElementById("sourceBadge");
-        const pdfPageInfo = document.getElementById("pdfPageInfo");
-        const openPdfLink = document.getElementById("openPdfLink");
+      processor.onaudioprocess = e => {
+        audioChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
 
-        const prevPageBtn = document.getElementById("prevPageBtn");
-        const nextPageBtn = document.getElementById("nextPageBtn");
-        const pageIndicator = document.getElementById("pageIndicator");
-        const zoomInBtn = document.getElementById("zoomInBtn");
-        const zoomOutBtn = document.getElementById("zoomOutBtn");
-        const pdfCanvas = document.getElementById("pdfCanvas");
-        const pdfLoadingMsg = document.getElementById("pdfLoadingMsg");
-        const ctx = pdfCanvas.getContext("2d");
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
 
-        async function initPdfViewer() {
-            try {
-                pdfDoc = await pdfjsLib.getDocument("/sbahn.pdf").promise;
-                pdfLoadingMsg.style.display = "none";
-                pdfCanvas.style.display = "block";
-                renderPdfPage(1);
-            } catch (err) {
-                pdfLoadingMsg.innerText = "Vorschau konnte nicht geladen werden. Nutze 'PDF extern öffnen'.";
-            }
+      document.getElementById('btnStart').disabled = true;
+      document.getElementById('btnStop').disabled = false;
+      const status = document.getElementById('statusBox');
+      status.className = 'status recording';
+      status.textContent = '🔴 Mikrofon ist aktiv! Sprich jetzt deine Frage...';
+    };
+
+    document.getElementById('btnStop').onclick = async () => {
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnStop').disabled = true;
+      const status = document.getElementById('statusBox');
+      status.className = 'status';
+      status.textContent = '⏳ Audiodaten werden verarbeitet...';
+
+      processor.disconnect();
+      mediaStream.getTracks().forEach(t => t.stop());
+      await audioCtx.close();
+
+      const wavBlob = encodeWAV(audioChunks, 16000);
+      const formData = new FormData();
+      formData.append('file', wavBlob, 'frage.wav');
+
+      const res = await fetch('/transcribe', { method: 'POST', body: formData });
+      const data = await res.json();
+      verarbeiteAntwort(data, true);
+    };
+
+    function encodeWAV(chunks, sampleRate) {
+      const length = chunks.reduce((acc, c) => acc + c.length, 0);
+      const buffer = new ArrayBuffer(44 + length * 2);
+      const view = new DataView(buffer);
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + length * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, length * 2, true);
+
+      let offset = 44;
+      for (const chunk of chunks) {
+        for (let i = 0; i < chunk.length; i++, offset += 2) {
+          const s = Math.max(-1, Math.min(1, chunk[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
         }
-
-        async function renderPdfPage(num) {
-            if (!pdfDoc) return;
-            const totalPages = pdfDoc.numPages;
-            currentPage = Math.max(1, Math.min(num, totalPages));
-
-            pdfPageInfo.innerText = "Seite " + currentPage;
-            pageIndicator.innerText = currentPage + " / " + totalPages;
-            openPdfLink.href = "/sbahn.pdf#page=" + currentPage;
-
-            prevPageBtn.disabled = currentPage <= 1;
-            nextPageBtn.disabled = currentPage >= totalPages;
-
-            if (renderTask) {
-                renderTask.cancel();
-            }
-
-            try {
-                const page = await pdfDoc.getPage(currentPage);
-                const viewport = page.getViewport({ scale: currentScale });
-                pdfCanvas.height = viewport.height;
-                pdfCanvas.width = viewport.width;
-
-                renderTask = page.render({
-                    canvasContext: ctx,
-                    viewport: viewport
-                });
-                await renderTask.promise;
-            } catch (e) {
-            }
-        }
-
-        prevPageBtn.addEventListener("click", () => renderPdfPage(currentPage - 1));
-        nextPageBtn.addEventListener("click", () => renderPdfPage(currentPage + 1));
-        zoomInBtn.addEventListener("click", () => {
-            currentScale = Math.min(2.6, currentScale + 0.25);
-            renderPdfPage(currentPage);
-        });
-        zoomOutBtn.addEventListener("click", () => {
-            currentScale = Math.max(0.8, currentScale - 0.25);
-            renderPdfPage(currentPage);
-        });
-
-        function jumpToPdfPage(pageNumber) {
-            const page = pageNumber || 1;
-            sourceBadge.innerText = "✓ Aus sbahn.pdf (Seite " + page + ") ausgelesen";
-            renderPdfPage(page);
-        }
-
-        function stopSpeaking() {
-            if ("speechSynthesis" in window) {
-                window.speechSynthesis.cancel();
-            }
-            stopSpeakBtn.disabled = true;
-        }
-
-        function speakText(text, onEndCallback) {
-            if (!("speechSynthesis" in window) || !text) {
-                if (onEndCallback) onEndCallback();
-                return;
-            }
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = "de-DE";
-            utterance.rate = 1.02;
-
-            utterance.onstart = () => {
-                stopSpeakBtn.disabled = false;
-            };
-            utterance.onend = () => {
-                stopSpeakBtn.disabled = true;
-                if (onEndCallback) onEndCallback();
-            };
-            utterance.onerror = () => {
-                stopSpeakBtn.disabled = true;
-                if (onEndCallback) onEndCallback();
-            };
-
-            stopSpeakBtn.disabled = false;
-            window.speechSynthesis.speak(utterance);
-        }
-
-        // Erklärt dem Benutzer die Bedienung per Ton
-        helpAudioBtn.addEventListener("click", () => {
-            const anleitung = "Willkommen bei der Sprach-Fahrplanauskunft für Stuttgart Hauptbahnhof. So einfach geht es: Drücke auf den roten Knopf Aufnahme starten, stelle deine Frage, zum Beispiel: Wann fährt ein Zug nach Heilbronn ab 9 Uhr? Danach drückst du auf Stopp und Senden. Die passenden Züge werden dir sofort angezeigt, laut vorgelesen und im Fahrplan rechts aufgeschlagen.";
-            speakText(anleitung);
-        });
-
-        speakBtn.addEventListener("click", () => {
-            speakText(answerEdit.value);
-        });
-
-        stopSpeakBtn.addEventListener("click", () => {
-            stopSpeaking();
-        });
-
-        function resetUI() {
-            stopSpeaking();
-            liveGuideBanner.style.display = "none";
-            questionBox.style.display = "none";
-            questionText.innerText = "";
-            answerBox.style.display = "none";
-            answerEdit.value = "";
-            speakBtn.disabled = true;
-            stopSpeakBtn.disabled = true;
-            sourceBadge.innerText = "✓ Aus sbahn.pdf ausgelesen";
-            renderPdfPage(1);
-        }
-
-        // Demo-Abfrage per Klick (ohne Mikrofon und lautlos für Büro-Umgebungen)
-        async function runDemoQuery(frageText) {
-            resetUI();
-            demoHeilbronnBtn.disabled = true;
-            demoMuenchenBtn.disabled = true;
-            startBtn.disabled = true;
-            loader.style.display = "block";
-            statusDiv.innerText = "Status: Demo-Frage läuft – sbahn.pdf wird durchsucht...";
-
-            try {
-                const response = await fetch("/ask-text", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ frage: frageText })
-                });
-                const data = await response.json();
-
-                loader.style.display = "none";
-                statusDiv.innerText = "Status: Fertig (für Sprachausgabe auf „🔊 Antwort vorlesen“ klicken)";
-                questionBox.style.display = "block";
-                questionText.innerText = data.text || frageText;
-
-                if (data.status === "ok" && data.answer) {
-                    answerBox.style.display = "block";
-                    answerEdit.value = data.answer;
-                    speakBtn.disabled = false;
-                    jumpToPdfPage(data.page);
-                }
-            } catch (err) {
-                loader.style.display = "none";
-                statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
-            } finally {
-                demoHeilbronnBtn.disabled = false;
-                demoMuenchenBtn.disabled = false;
-                startBtn.disabled = false;
-            }
-        }
-
-        demoHeilbronnBtn.addEventListener("click", () => {
-            runDemoQuery("Wann gibt es einen Zug nach Heilbronn ab 9 Uhr?");
-        });
-
-        demoMuenchenBtn.addEventListener("click", () => {
-            runDemoQuery("Wann fährt ein Zug nach München ab 11 Uhr?");
-        });
-
-        // Startet die Aufnahme erst NACH der kurzen Ton-Ansage, damit die Ansage nicht mit aufgenommen wird
-        function startMicrophoneCapture() {
-            audioData = new Array();
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            audioInput = audioContext.createMediaStreamSource(mediaStream);
-            processor = audioContext.createScriptProcessor(4096, 1, 1);
-
-            processor.onaudioprocess = (e) => {
-                const channelData = e.inputBuffer.getChannelData(0);
-                audioData.push(new Float32Array(channelData));
-            };
-
-            audioInput.connect(processor);
-            processor.connect(audioContext.destination);
-
-            startBtn.disabled = true;
-            startBtn.classList.add("recording");
-            stopBtn.disabled = false;
-            loader.style.display = "none";
-            liveGuideBanner.style.display = "block";
-            statusDiv.innerText = "Status: 🎙️ Aufnahme läuft! Bitte sprich jetzt deine Frage.";
-        }
-
-        startBtn.addEventListener("click", async () => {
-            resetUI();
-
-            try {
-                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                startBtn.disabled = true;
-                liveGuideBanner.style.display = "block";
-                statusDiv.innerText = "Status: 🔊 Kurzer Hinweis – bitte nach dem Ton sprechen...";
-
-                // Kurze, freundliche Ton-Erklärung beim Starten der Aufnahme
-                speakText("Bitte sprich jetzt deine Frage. Drücke danach auf Stopp und Senden.", () => {
-                    startMicrophoneCapture();
-                });
-            } catch (err) {
-                liveGuideBanner.style.display = "none";
-                statusDiv.innerText = "Fehler: Mikrofonzugriff verweigert (" + err.message + ")";
-            }
-        });
-
-        stopBtn.addEventListener("click", async () => {
-            resetUI();
-            startBtn.disabled = false;
-            startBtn.classList.remove("recording");
-            stopBtn.disabled = true;
-            loader.style.display = "block";
-            statusDiv.innerText = "Status: Bitte warten – Sprache wird erkannt und sbahn.pdf wird durchsucht...";
-
-            if (processor) processor.disconnect();
-            if (audioInput) audioInput.disconnect();
-            if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
-
-            const sampleRate = audioContext ? audioContext.sampleRate : 44100;
-            if (audioContext) await audioContext.close();
-
-            const wavBlob = encodeWAV(audioData, sampleRate);
-            const formData = new FormData();
-            formData.append("file", wavBlob, "aufnahme.wav");
-
-            try {
-                const response = await fetch("/transcribe", {
-                    method: "POST",
-                    body: formData
-                });
-                const data = await response.json();
-
-                loader.style.display = "none";
-                statusDiv.innerText = "Status: Fertig – Antwort wird vorgelesen.";
-                questionBox.style.display = "block";
-                questionText.innerText = data.text || "Keine Sprache erkannt.";
-
-                if (data.status === "ok" && data.answer) {
-                    answerBox.style.display = "block";
-                    answerEdit.value = data.answer;
-                    speakBtn.disabled = false;
-
-                    jumpToPdfPage(data.page);
-                    speakText(data.answer);
-                } else {
-                    answerBox.style.display = "none";
-                    speakBtn.disabled = true;
-                }
-            } catch (err) {
-                loader.style.display = "none";
-                statusDiv.innerText = "Status: Verbindungsfehler zum Server.";
-            }
-        });
-
-        function encodeWAV(buffers, sampleRate) {
-            let totalLength = buffers.reduce((acc, buf) => acc + buf.length, 0);
-            let samples = new Float32Array(totalLength);
-            let offset = 0;
-            for (let buf of buffers) {
-                samples.set(buf, offset);
-                offset += buf.length;
-            }
-
-            const buffer = new ArrayBuffer(44 + samples.length * 2);
-            const view = new DataView(buffer);
-
-            const writeString = (offset, string) => {
-                for (let i = 0; i < string.length; i++) {
-                    view.setUint8(offset + i, string.charCodeAt(i));
-                }
-            };
-
-            writeString(0, "RIFF");
-            view.setUint32(4, 36 + samples.length * 2, true);
-            writeString(8, "WAVE");
-            writeString(12, "fmt ");
-            view.setUint32(16, 16, true);
-            view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true);
-            view.setUint32(24, sampleRate, true);
-            view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true);
-            view.setUint16(34, 16, true);
-            writeString(36, "data");
-            view.setUint32(40, samples.length * 2, true);
-
-            let pos = 44;
-            for (let i = 0; i < samples.length; i++, pos += 2) {
-                let s = Math.max(-1, Math.min(1, samples[i]));
-                view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-            }
-
-            return new Blob([view], { type: "audio/wav" });
-        }
-
-        initPdfViewer();
-    </script>
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+  </script>
 </body>
 </html>
