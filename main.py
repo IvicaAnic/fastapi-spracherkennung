@@ -9,7 +9,6 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from google import genai
-from google.genai import types
 from pydantic import BaseModel
 
 app = FastAPI()
@@ -67,7 +66,6 @@ def filter_relevante_seiten(user_text: str, gesuchte_stunde: int) -> str:
     """Filtert relevante Seiten inkl. 1 Stunde Puffer davor und 3 Stunden danach."""
     text_lower = user_text.lower()
 
-    # 1 Stunde vor der Zielstunde mitnehmen, falls ein Zug kurz vor der vollen Stunde fährt
     start_stunde = (gesuchte_stunde - 1) % 24
     relevante_stunden = [(start_stunde + i) % 24 for i in range(5)]
     stunden_muster = [f"\n{h}:" for h in relevante_stunden]
@@ -100,7 +98,7 @@ def filter_relevante_seiten(user_text: str, gesuchte_stunde: int) -> str:
             if any(m in f"\n{p['text']}" for m in stunden_muster)
         ]
 
-    return "\n\n".join(gefundene_seiten[:20])
+    return "\n\n".join(gefundene_seiten[:18])
 
 def suche_im_fahrplan(user_text: str) -> dict:
     jetzt = datetime.now(ZoneInfo("Europe/Berlin"))
@@ -139,21 +137,22 @@ Auszug aus dem Abfahrtsplan Stuttgart Hbf:
             response = client.models.generate_content(
                 model="gemini-2.5-flash",
                 contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.0,
-                    response_mime_type="application/json",
-                    response_schema=FahrplanAntwort,
-                ),
+                config={
+                    "temperature": 0.0,
+                    "response_mime_type": "application/json",
+                    "response_schema": FahrplanAntwort,
+                },
             )
             ergebnis = json.loads(response.text)
             answer_text = ergebnis.get("antwort_text", "")
             page_num = ergebnis.get("seite", 1)
             break
         except Exception as e:
+            print(f"GEMINI API FEHLER (Versuch {versuch + 1}): {e}")
             if "429" in str(e) and versuch == 0:
                 time.sleep(5)
                 continue
-            answer_text = "Die Anfrage konnte aktuell nicht verarbeitet werden. Bitte versuche es in einigen Sekunden erneut."
+            answer_text = f"Die Anfrage konnte nicht verarbeitet werden. Technischer Grund: {e}"
             page_num = 1
 
     return {

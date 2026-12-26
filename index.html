@@ -85,6 +85,16 @@
       align-items: center;
       gap: 6px;
     }
+    .page-input {
+      width: 52px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--db-dark);
+    }
     .zoom-label {
       font-size: 0.85rem;
       font-weight: 600;
@@ -139,7 +149,11 @@
 
     <div class="card">
       <div class="pdf-toolbar">
-        <strong>📄 Seite <span id="pageNum">1</span> / <span id="pageCount">150</span></strong>
+        <div class="toolbar-group">
+          <strong>📄 Seite</strong>
+          <input id="pageInput" class="page-input" type="number" min="1" max="150" value="1" onchange="jumpToPage(this.value)" onkeydown="if(event.key==='Enter') jumpToPage(this.value)" />
+          <span><strong>/ <span id="pageCount">150</span></strong></span>
+        </div>
         <div class="toolbar-group">
           <button class="btn-tts btn-sm" onclick="changeZoom(-0.25)" title="Verkleinern">➖</button>
           <span id="zoomLevel" class="zoom-label">100%</span>
@@ -168,23 +182,30 @@
     pdfjsLib.getDocument('/sbahn.pdf').promise.then(doc => {
       pdfDoc = doc;
       document.getElementById('pageCount').textContent = doc.numPages;
+      document.getElementById('pageInput').max = doc.numPages;
       renderPage(currentPage);
     }).catch(() => {
       document.getElementById('statusBox').textContent = 'Hinweis: sbahn.pdf konnte nicht geladen werden.';
     });
 
     function renderPage(num) {
-      if (!pdfDoc) return;
-      currentPage = Math.max(1, Math.min(num, pdfDoc.numPages));
-      document.getElementById('pageNum').textContent = currentPage;
+      const maxPages = pdfDoc ? pdfDoc.numPages : 150;
+      const parsed = parseInt(num, 10);
+      currentPage = isNaN(parsed) ? 1 : Math.max(1, Math.min(parsed, maxPages));
+      document.getElementById('pageInput').value = currentPage;
       document.getElementById('zoomLevel').textContent = Math.round((currentScale / BASE_SCALE) * 100) + '%';
 
+      if (!pdfDoc) return;
       pdfDoc.getPage(currentPage).then(page => {
         const viewport = page.getViewport({ scale: currentScale });
         canvas.height = viewport.height;
         canvas.width = viewport.width;
         page.render({ canvasContext: ctx, viewport: viewport });
       });
+    }
+
+    function jumpToPage(val) {
+      renderPage(val);
     }
 
     function changePage(delta) {

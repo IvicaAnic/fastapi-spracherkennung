@@ -1,7 +1,7 @@
 fastapi
-uvicorn
+uvicorn[standard]
 python-multipart
 SpeechRecognition
 google-genai
-
-
+pydantic
+tzdata
